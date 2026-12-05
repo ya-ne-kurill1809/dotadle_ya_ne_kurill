@@ -1,7 +1,7 @@
 {
   "name": "ugaday-geroya",
   "productName": "Угадай героя",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Фанатская викторина по Dota 2: угадай героя по звуку, реплике или цитате",
   "main": "main.js",
   "private": true,

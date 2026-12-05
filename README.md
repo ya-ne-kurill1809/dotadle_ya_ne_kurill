@@ -27,8 +27,8 @@
 | Что сделать | Команда |
 |---|---|
 | Запустить игру в окне (для проверки) | `npm start` |
-| Собрать установщик `dist\Ugaday-geroya-Setup-1.0.0.exe` | `npm run dist` |
-| Собрать APK для Android `dist\Ugaday-geroya-1.0.0.apk` | `npm run apk` |
+| Собрать установщик `dist\Ugaday-geroya-Setup-<версия>.exe` | `npm run dist` |
+| Собрать APK для Android `dist\Ugaday-geroya-<версия>.apk` | `npm run apk` |
 | Пересобрать базу героев после обновления Доты | `npm run collect` |
 | Открыть игру в браузере | `node tools/serve.mjs`, затем http://localhost:5173 |
 | Перерисовать иконку приложения | `powershell -ExecutionPolicy Bypass -File tools\make-icon.ps1` |

@@ -735,7 +735,7 @@ const voiceItems=(h,lang,field='voice',extra='')=>{
 // В Overwatch название русское, английское — в прозвищах (можно вводить и так).
 const SKILLS=(()=>{
   const cnt={};ALL.forEach(h=>h.abilities.forEach(a=>{cnt[a.name]=(cnt[a.name]||0)+1}));
-  return ALL.flatMap(h=>h.abilities.filter(a=>a.icon).map(a=>({
+  return ALL.flatMap(h=>h.abilities.filter(a=>OW?a.file:a.icon).map(a=>({ // Overwatch: только способности с размеченным звуком
     id:a.key,name:cnt[a.name]>1?`${a.name} (${h.name})`:a.name,short:a.name,icon:a.icon,mini:a.icon,aliases:a.en?[a.en]:[],hero:h,ab:a,skill:true})));
 })();
 // Режим «Угадай предмет»: ответ — предмет со своим звуком (только Dota)
@@ -745,17 +745,16 @@ const itemInfo=i=>[i.ru&&i.ru!==i.name?i.ru:'',i.cost?i.cost+' золота':'',
 const skillInfo=a=>[a.target+(a.channel?', канал':''),a.dmg?a.dmg+' урон':'',...a.tags.slice(0,3)].filter(Boolean).join(' · ');
 // Порядок = порядок в меню: сначала угадываем героя, потом саму способность и предмет
 const ultName=h=>h.abilities.find(a=>a.ult)?.name;
+// Overwatch: звуки выстрела/удара и способностей размечены на слух (tools/label-ow.mjs) — в режимах только размеченные герои
 const SOURCES=OW?{
-  ability:{label:'По способности',desc:'Иконка способности → назови героя',title:'по способности',ico:'✨',color:'#ff8c42',
-    items:h=>h.abilities.filter(a=>a.icon).map(a=>({img:a.icon,info:esc(a.name)+(a.ult?' · ульта':'')+(a.en?`<br><small>${esc(a.en)}</small>`:'')}))},
-  ult:{label:'По ульте',desc:'Фраза, с которой герой включает ульту',title:'по ульте',ico:'💥',color:'#c77dff',
-    items:h=>voiceItems(h,cfg.vlang,'ultLines',ultName(h)?`<br><small>Ульта: ${esc(ultName(h))}</small>`:'')},
-  quote:{label:'По цитате',desc:'Фраза героя текстом, без звука',title:'по цитате',ico:'📜',color:'#6aa8ff',
-    items:h=>(h.quotes?.[cfg.qlang==='en'?'en':'ru']??[]).map(t=>({text:t,info:''}))},
   voice:{label:'По реплике',desc:'Голос героя: русский, английский или оба',title:'по реплике',ico:'🗣️',color:'#3ddcb4',
     items:h=>voiceItems(h,cfg.vlang)},
-  skill:{label:'Угадай способность',desc:'Иконка → назови саму способность',title:'по иконке',head:'Угадай способность',ico:'🎯',color:'#ffcf4a',answer:'skill',
-    items:s=>[{img:s.ab.icon,info:`${esc(s.hero.name)}${s.ab.ult?' · ульта':''}<br><small>${esc([s.ab.en,s.ab.kind].filter(Boolean).join(' · '))}</small>`}]},
+  ult:{label:'По ульте',desc:'Фраза, с которой герой включает ульту',title:'по ульте',ico:'💥',color:'#c77dff',
+    items:h=>voiceItems(h,cfg.vlang,'ultLines',ultName(h)?`<br><small>Ульта: ${esc(ultName(h))}</small>`:'')},
+  shot:{label:'По выстрелу',desc:'Звук основной атаки: выстрел, а без оружия — удар',title:'по выстрелу',ico:'🔫',color:'#ff8c42',
+    items:h=>(h.weapon?.files??[]).map(f=>({audio:f,info:esc(h.weapon.name)}))},
+  skill:{label:'Способность по звуку',desc:'Звук → назови саму способность',title:'по звуку',head:'Угадай способность',ico:'🎯',color:'#ffcf4a',answer:'skill',
+    items:s=>(s.ab.files??[s.ab.file]).map(f=>({audio:f,info:`${esc(s.hero.name)}${s.ab.ult?' · ульта':''}<br><small>${esc([s.ab.en,s.ab.kind].filter(Boolean).join(' · '))}</small>`}))},
 }:{
   ability:{label:'По способности',desc:'Звук любой способности героя',title:'по способности',ico:'✨',color:'#ff8c42',
     items:h=>h.abilities.map(a=>({audio:a.file,info:esc(a.name)+(a.ult?' · ульт':'')}))},
@@ -778,7 +777,7 @@ const RULES={
   endless:{label:'До ошибки',desc:'Бесконечно, одна ошибка — конец',ico:'🔥',color:'#ff4d4d',tries:1,endless:true},
 };
 const maxScore=rule=>rule.rounds?(rule.choices?rule.rounds:rule.rounds*rule.tries):null;
-if(!SOURCES[cfg.src]&&cfg.src!=='traits')cfg.src='ability';if(!RULES[cfg.rule])cfg.rule='classic';if(cfg.qlang!=='en')cfg.qlang='ru';if(!['ru','en','multi'].includes(cfg.vlang))cfg.vlang='multi';
+if(!SOURCES[cfg.src]&&cfg.src!=='traits')cfg.src=Object.keys(SOURCES)[0];if(!RULES[cfg.rule])cfg.rule='classic';if(cfg.qlang!=='en')cfg.qlang='ru';if(!['ru','en','multi'].includes(cfg.vlang))cfg.vlang='multi';
 // У каждого языка свои рекорды и своя история показов
 const srcKey=src=>src==='quote'?'quote-'+cfg.qlang:src==='voice'||(OW&&src==='ult')?src+'-'+cfg.vlang:src;
 const VLANG={label:'Язык озвучки:',key:'vlang',opts:[['ru','Русский'],['en','English'],['multi','Мульти']]};
@@ -853,7 +852,9 @@ $('langSeg').addEventListener('click',e=>{const b=e.target.closest('[data-l]'),L
 // ---------- Партия
 function start(){
   const pool=poolFor(cfg.src);
-  if(!pool.length){$('info').innerHTML='<span class="bad">Нет данных. Запусти <b>npm run collect</b> в папке игры.</span>';return}
+  if(!pool.length){$('info').innerHTML=OW&&['shot','skill'].includes(cfg.src)
+    ?'<span class="bad">Звуки ещё не размечены.</span> Разметка: <b>node tools/label-ow.mjs</b>, затем <b>npm run collect-ow</b>.'
+    :'<span class="bad">Нет данных. Запусти <b>npm run collect</b> в папке игры.</span>';return}
   SFX.start();
   if(cfg.src==='traits'){startTraits(pool);return}
   const sk=srcKey(cfg.src);
@@ -1108,8 +1109,6 @@ function comment(){
   const p=s/maxScore(r);
   if(G.src===SOURCES.quote) // цитаты — текст без звука, «слух» тут ни при чём
     return p>=.9?`Знаешь каждую фразу. Ты точно не сценарист ${OW?'Overwatch':'Доты'}?`:p>=.7?'Мощно, героев узнаёшь с полуслова.':p>=.4?'Неплохо, но есть куда расти.':'Похоже, героев ты больше слушаешь, чем читаешь.';
-  if(G.src===SOURCES.ability&&OW||G.src===SOURCES.skill&&OW) // иконки — глаза, а не уши
-    return p>=.9?'Знаешь каждую иконку на панели. Мейн всех героев?':p>=.7?'Мощно, способности узнаёшь с одного взгляда.':p>=.4?'Неплохо, но есть куда расти.':'Кажется, кто-то не смотрит на панель способностей.';
   return p>=.9?(OW?'Ухо Божье. Тебя в комментаторы.':'Ухо Божье. Тебя в кастеры.'):p>=.7?(OW?'Мощно, слышишь всех героев насквозь.':'Мощно, слышишь Доту насквозь.'):p>=.4?'Неплохо, но есть куда расти.':'Кажется, кто-то играет без звука.';
 }
 

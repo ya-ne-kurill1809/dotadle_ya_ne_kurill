@@ -264,6 +264,34 @@ async function main() {
     h.similar = heroes.filter(x => x !== h && x.traits.subrole === h.traits.subrole).map(x => x.id);
   }
 
+  // Звуки выстрела/удара и способностей — по разметке на слух (tools/ow_sounds.json, страница tools/label-ow.mjs).
+  // Сами звуки распаковывает tools/ow-sfx.mjs в tools/cache/ow/sfx/<герой>/<группа>/.
+  const labelsFile = process.env.OW_SOUNDS || join(ROOT, 'tools', 'ow_sounds.json');
+  const labels = exists(labelsFile) ? JSON.parse(await readFile(labelsFile, 'utf8')) : {};
+  let nSfx = 0;
+  for (const h of heroes) {
+    const L = labels[h.id] ?? {};
+    const copyGroup = async (key, group) => {
+      if (!group || group === 'none') return null;
+      const src = join(CACHE, 'sfx', h.id, group);
+      if (!exists(src)) return null;
+      await mkdir(join(OUT, h.id, 'sfx'), { recursive: true });
+      const out = [];
+      for (const [i, f] of (await readdir(src)).filter(f => f.endsWith('.ogg')).sort().entries()) {
+        await copyFile(join(src, f), join(OUT, h.id, 'sfx', `${key}_${i}.ogg`));
+        out.push(`assets/ow/${h.id}/sfx/${key}_${i}.ogg`); nSfx++;
+      }
+      return out.length ? out : null;
+    };
+    const wf = await copyGroup('weapon', L.weapon);
+    if (wf) h.weapon = { name: h.abilities.find(a => a.kind === 'Оружие')?.name ?? 'Основная атака', files: wf };
+    for (const a of h.abilities) {
+      const af = await copyGroup(a.key, L[a.key]);
+      if (af) { a.files = af; a.file = af[0]; }
+    }
+  }
+  console.log(`Звуки по разметке: ${Object.keys(labels).length} героев, ${nSfx} файлов`);
+
   // Музыка главного меню (если распакована: DataTool extract-music)
   const music = await copyMenuMusic();
   await gameIcons();

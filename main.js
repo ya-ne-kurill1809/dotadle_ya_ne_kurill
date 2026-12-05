@@ -68,6 +68,7 @@ function selfTest(w) {
         const files = [...H.flatMap(h => [...h.abilities.map(a => a.file), ...h.voice.ru.map(l => l.file), ...h.voice.en.map(l => l.file)]),
                        ...(window.QUIZ_DATA?.items ?? []).map(i => i.file), ...(window.QUIZ_MUSIC ?? []),
                        ...OWH.flatMap(h => [...h.voice.ru, ...h.voice.en, ...h.ultLines.ru, ...h.ultLines.en].map(l => l.file)),
+                       ...OWH.flatMap(h => [...(h.weapon?.files ?? []), ...h.abilities.flatMap(a => a.files ?? [])]),
                        ...(window.QUIZ_DATA_OW?.music ?? [])].filter(Boolean);
         const owImgs = OWH.flatMap(h => [h.icon, h.portrait, ...h.abilities.map(a => a.icon)]).filter(Boolean);
         const ctx = new OfflineAudioContext(1, 1, 44100);

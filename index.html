@@ -322,8 +322,7 @@ h1 span::after{content:'';display:block;width:56px;height:3px;background:var(--r
 .card::before{display:none}
 .card{transition:background .15s,border-color .15s}
 .card b{font:700 15px var(--head);letter-spacing:1px;text-transform:uppercase;color:#e9edf1}
-.srcs .card b{font-size:14px}
-.card small{font-family:var(--text);font-size:12.5px;color:var(--mute)}
+.srcs .card b{font-size:14px}.card small{font-family:var(--text);font-size:12.5px;color:var(--mute)}
 .card .ico{filter:grayscale(1) brightness(1.3);opacity:.55}
 .card.sel .ico,.card:hover .ico{filter:grayscale(.2);opacity:.95}
 .card:hover{transform:none;background:rgba(255,255,255,.06);border-color:var(--line2)}
@@ -702,19 +701,20 @@ const ITEMS=(window.QUIZ_DATA?.items??[]).filter(i=>i.file).map(i=>({...i,mini:i
 const QUAL={consumable:'Расходник',component:'Компонент',common:'Обычный',rare:'Редкий',epic:'Эпический',artifact:'Артефакт',secret_shop:'Секретная лавка'};
 const itemInfo=i=>[i.ru&&i.ru!==i.name?i.ru:'',i.cost?i.cost+' золота':'',QUAL[i.quality]||''].filter(Boolean).join(' · ');
 const skillInfo=a=>[a.target+(a.channel?', канал':''),a.dmg?a.dmg+' урон':'',...a.tags.slice(0,3)].filter(Boolean).join(' · ');
+// Порядок = порядок в меню: сначала угадываем героя, потом саму способность и предмет
 const SOURCES={
+  ability:{label:'По способности',desc:'Звук любой способности героя',title:'по способности',ico:'✨',color:'#ff8c42',
+    items:h=>h.abilities.map(a=>({audio:a.file,info:esc(a.name)+(a.ult?' · ульт':'')}))},
+  ult:{label:'По ульту',desc:'Звук ультимейта',title:'по ульту',ico:'💥',color:'#c77dff',
+    items:h=>h.abilities.filter(a=>a.ult).map(a=>({audio:a.file,info:esc(a.name)}))},
+  quote:{label:'По цитате',desc:'Фраза героя текстом, без звука',title:'по цитате',ico:'📜',color:'#6aa8ff',
+    items:h=>(h.quotes?.[cfg.qlang==='en'?'en':'ru']??[]).map(t=>({text:t,info:''}))},
+  voice:{label:'По реплике',desc:'Голос героя: русский, английский или оба',title:'по реплике',ico:'🗣️',color:'#3ddcb4',
+    items:h=>voiceItems(h,cfg.vlang)},
   skill:{label:'Угадай способность',desc:'Звук → назови саму способность',title:'по звуку',head:'Угадай способность',ico:'🎯',color:'#ffcf4a',answer:'skill',
     items:s=>[{audio:s.ab.file,info:`${esc(s.hero.name)}${s.ab.ult?' · ульт':''}<br><small>${esc(skillInfo(s.ab))}</small>`}]},
   item:{label:'Угадай предмет',desc:'Звук предмета → назови предмет',title:'по звуку',head:'Угадай предмет',ico:'🗡️',color:'#5ec8ff',answer:'item',
     items:i=>[{audio:i.file,info:`<small>${esc(itemInfo(i))}</small>`}]},
-  ability:{label:'Способности',desc:'Звук любой способности',title:'по звуку',ico:'✨',color:'#ff8c42',
-    items:h=>h.abilities.map(a=>({audio:a.file,info:esc(a.name)+(a.ult?' · ульт':'')}))},
-  ult:{label:'Ульты',desc:'Только ультимейты',title:'по ульту',ico:'💥',color:'#c77dff',
-    items:h=>h.abilities.filter(a=>a.ult).map(a=>({audio:a.file,info:esc(a.name)}))},
-  voice:{label:'Реплики',desc:'Голос героя: русский, английский или оба',title:'по реплике',ico:'🗣️',color:'#3ddcb4',
-    items:h=>voiceItems(h,cfg.vlang)},
-  quote:{label:'Цитаты',desc:'Фраза героя текстом, без звука',title:'по цитате',ico:'📜',color:'#6aa8ff',
-    items:h=>(h.quotes?.[cfg.qlang==='en'?'en':'ru']??[]).map(t=>({text:t,info:''}))},
 };
 const TRAITS={label:'Признаки',desc:'Как в Dotadle: называй героев и по цветным подсказкам вычисляй загаданного',title:'по признакам',ico:'🧩',color:'#3ddc84'};
 // ---------- Правила

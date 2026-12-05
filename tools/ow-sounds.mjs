@@ -8,7 +8,7 @@
 //   * выстрел — группа с наибольшим числом вариаций (стреляют часто, поэтому вариаций много), способность — самая «своя».
 // Нужны распакованные звуки героев: node tools/ow-sfx.mjs (tools/cache/ow/sfx/<герой>/).
 //
-// Запуск: node tools/ow-sounds.mjs  →  tools/cache/ow/sounds_auto.json
+// Запуск: node tools/ow-sounds.mjs  →  tools/cache/ow/sounds_auto.json  ({id: {weapon: {group, files}, abilities: {EN: {group, files}}}})
 // Компилятор C# — штатный в Windows (.NET Framework csc.exe), ничего ставить не нужно.
 
 import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
@@ -26,6 +26,7 @@ const OW = process.env.OW_DIR || 'C:\\Program Files (x86)\\Overwatch';
 const CSC = join(process.env.WINDIR || 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe');
 const SFX = join(CACHE, 'sfx');
 export const AUTO = join(CACHE, 'sounds_auto.json');
+const PER_SOUND = 6; // вариаций одного звука в игре
 
 // 1. Собрать надстройку и выгрузить скрипты героев (≈30 с)
 async function dumpGraphs() {
@@ -56,6 +57,10 @@ export async function autoSounds() {
     const ix = JSON.parse(await readFile(p, 'utf8'));
     cache.set(ix.hero, { id, groups: new Map(ix.groups.map(g => [g.id + '.02C', g])) });
   }
+  // Файл, который лежит у нескольких героев, — общий слой (щелчок затвора, эхо выстрела), а не звук героя
+  const fileOwners = new Map();
+  for (const { id, groups } of cache.values()) for (const g of groups.values())
+    for (const n of g.all ? g.all.map(x => x[0]) : g.files.map(f => f.file.split('/').pop())) (fileOwners.get(n) ?? fileOwners.set(n, new Set()).get(n)).add(id);
   const users = new Map(); // группа → герои
   for (const h of data.filter(h => playable.includes(h.guid)))
     for (const s of new Set(h.graphs.flatMap(g => g.sounds))) (users.get(s) ?? users.set(s, new Set()).get(s)).add(h.name);
@@ -79,7 +84,14 @@ export async function autoSounds() {
           for (const s of refSnd[e] ?? []) for (const l of nl) add(s, l, 1 / nl.length);
       }
     }
-    const info = (s, sc) => { const g = c.groups.get(s); return g && { id: g.id, v: g.variants, sec: g.files.reduce((a, f) => a + f.sec, 0) / g.files.length, sc }; };
+    const info = (s, sc) => {
+      const g = c.groups.get(s); if (!g) return null;
+      // свои файлы нормальной длины: без коротких «стуков» (< 0,4 с), длинного фона и общих с другими героями
+      const all = g.all ?? g.files.map(f => [f.file.split('/').pop(), f.sec]);
+      const good = all.filter(([n, sec]) => sec >= 0.15 && sec <= 12 && fileOwners.get(n).size === 1)
+        .sort((a, b) => b[1] - a[1]).slice(0, PER_SOUND); // самые длинные из своих: короткие — щелчки
+      return { id: g.id, v: g.variants, sec: good.length ? good.reduce((a, x) => a + x[1], 0) / good.length : 0, sc, files: good.map(x => x[0]) };
+    };
     const own = new Map(LO.map(l => [l.guid, []]));
     for (const [s, m] of score) {
       if (users.get(s)?.size > 1) continue;
@@ -101,10 +113,9 @@ export async function autoSounds() {
     }
     const pick = (list, weapon) => {
       // слишком короткий щелчок или длинный фон узнать трудно — только если больше ничего нет
-      const ok = list.filter(x => x.sec >= 0.25 && x.sec <= 12);
-      const l = (ok.length ? ok : list).slice();
+      const l = list.filter(x => x.files.length);
       l.sort(weapon ? (a, b) => b.v - a.v || a.sec - b.sec : (a, b) => b.sc - a.sc || b.sec - a.sec);
-      return l[0]?.id ?? null;
+      return l[0] ? { group: l[0].id, files: l[0].files } : null;
     };
     const r = { weapon: prim ? pick(own.get(prim.guid), true) : null, abilities: {} };
     for (const l of LO) {

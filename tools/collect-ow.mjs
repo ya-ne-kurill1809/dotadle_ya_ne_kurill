@@ -19,6 +19,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 import { autoSounds } from './ow-sounds.mjs';
+import { fillMissing } from './ow-sfx.mjs';
 
 const run = promisify(execFile);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -268,20 +269,21 @@ async function main() {
   // Звуки выстрела/удара и способностей: распаковывает tools/ow-sfx.mjs (tools/cache/ow/sfx/<герой>/<группа>/),
   // какой звук чей — определяет tools/ow-sounds.mjs по игровым скриптам способностей.
   let auto = {};
-  if (exists(join(CACHE, 'sfx'))) auto = await autoSounds();
+  if (exists(join(CACHE, 'sfx'))) { auto = await autoSounds(); await fillMissing(auto); }
   else console.warn('! нет tools/cache/ow/sfx — режимы «По выстрелу» и «Способность по звуку» будут пустыми (node tools/ow-sfx.mjs)');
   let nSfx = 0;
   for (const h of heroes) {
     const A = auto[h.id] ?? { abilities: {} };
     const L = { weapon: A.weapon };
     for (const a of h.abilities) L[a.key] = A.abilities[a.en];
-    const copyGroup = async (key, group) => {
-      if (!group || group === 'none') return null;
-      const src = join(CACHE, 'sfx', h.id, group);
+    // sel = {group, files}: только отобранные файлы группы (без общих «стуков» и эха)
+    const copyGroup = async (key, sel) => {
+      if (!sel?.files?.length) return null;
+      const src = join(CACHE, 'sfx', h.id, sel.group);
       if (!exists(src)) return null;
       await mkdir(join(OUT, h.id, 'sfx'), { recursive: true });
       const out = [];
-      for (const [i, f] of (await readdir(src)).filter(f => f.endsWith('.ogg')).sort().entries()) {
+      for (const [i, f] of sel.files.filter(f => exists(join(src, f))).sort().entries()) {
         await copyFile(join(src, f), join(OUT, h.id, 'sfx', `${key}_${i}.ogg`));
         out.push(`assets/ow/${h.id}/sfx/${key}_${i}.ogg`); nSfx++;
       }

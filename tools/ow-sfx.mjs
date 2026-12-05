@@ -18,7 +18,7 @@ const CACHE = join(ROOT, 'tools', 'cache', 'ow');
 const DT = join(ROOT, 'tools', 'datatool', 'DataTool.exe');
 const OW = process.env.OW_DIR || 'C:\\Program Files (x86)\\Overwatch';
 const SFX = join(CACHE, 'sfx');
-const PER_GROUP = 3; // вариаций звука на группу
+const PER_GROUP = 6; // вариаций звука на группу
 
 const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 
@@ -68,19 +68,48 @@ async function hero(name) {
     const byName = new Map();
     for (const f of [...g.files].sort()) byName.set(f.split(sep).pop(), f);
     g.files = new Set(byName.values());
-    const files = [...g.files].slice(0, PER_GROUP);
+    // В индекс — все вариации (имя и длительность): по ним видно общие для нескольких героев файлы.
+    // Копируем до PER_GROUP файлов нормальной длины; короткие «стуки» — только если других нет.
+    const all = [...g.files].map(f => ({ f, name: f.split(sep).pop(), sec: oggSeconds(readFileSync(f)) }));
+    const normal = all.filter(x => x.sec >= 0.4 && x.sec <= 12);
     const saved = [];
-    for (const f of files) {
-      const fn = f.split(sep).pop();
+    for (const x of (normal.length ? normal : all).slice(0, PER_GROUP)) {
       await mkdir(join(dst, g.id), { recursive: true });
-      await copyFile(f, join(dst, g.id, fn));
-      saved.push({ file: `${g.id}/${fn}`, sec: oggSeconds(readFileSync(f)) });
+      await copyFile(x.f, join(dst, g.id, x.name));
+      saved.push({ file: `${g.id}/${x.name}`, sec: x.sec });
     }
-    index.push({ id: g.id, where: [...g.where].sort(), variants: g.files.size, files: saved });
+    index.push({ id: g.id, where: [...g.where].sort(), variants: g.files.size, files: saved, all: all.map(x => [x.name, x.sec]) });
   }
   await writeFile(join(dst, 'index.json'), JSON.stringify({ hero: name, groups: index }));
   await rm(tmp, { recursive: true, force: true });
   console.log(`${name}: групп ${index.length}, ${((Date.now() - t) / 1000) | 0} с`);
+}
+
+// Докопировать выбранные файлы (sounds_auto.json от tools/ow-sounds.mjs), которых нет в кэше:
+// при первой распаковке ещё не известно, какие вариации свои у героя, а какие общие с другими.
+export async function fillMissing(auto) {
+  for (const [id, r] of Object.entries(auto)) {
+    const want = [r.weapon, ...Object.values(r.abilities)].filter(Boolean)
+      .flatMap(s => s.files.map(f => ({ group: s.group, f }))).filter(x => !existsSync(join(SFX, id, x.group, x.f)));
+    if (!want.length) continue;
+    const name = JSON.parse(await readFile(join(SFX, id, 'index.json'), 'utf8')).hero;
+    const tmp = join(CACHE, 'sfx_tmp');
+    await rm(tmp, { recursive: true, force: true });
+    await run(DT, [OW, '--language=enUS', 'extract-unlocks', tmp, `${name}|skin=Overwatch`], { maxBuffer: 1 << 28 });
+    const found = new Map();
+    for (const f of existsSync(tmp) ? await walk(tmp) : []) {
+      const parts = f.split(sep), gi = parts.findIndex(p => /\.02C$/i.test(p));
+      if (gi >= 0) found.set(parts[gi].replace(/\.02C$/i, '') + '/' + parts.at(-1), f);
+    }
+    let n = 0;
+    for (const x of want) {
+      const src = found.get(`${x.group}/${x.f}`); if (!src) continue;
+      await mkdir(join(SFX, id, x.group), { recursive: true });
+      await copyFile(src, join(SFX, id, x.group, x.f)); n++;
+    }
+    await rm(tmp, { recursive: true, force: true });
+    console.log(`${name}: докопировано ${n} из ${want.length}`);
+  }
 }
 
 async function main() {

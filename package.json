@@ -9,6 +9,7 @@
   "scripts": {
     "start": "electron .",
     "collect": "node tools/collect.mjs",
+    "collect-ow": "node tools/collect-ow.mjs",
     "dist": "electron-builder --win nsis",
     "apk": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-apk.ps1"
   },

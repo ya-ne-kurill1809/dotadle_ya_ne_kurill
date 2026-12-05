@@ -5,6 +5,8 @@
 
 Режимы: способности, ульты, реплики (где есть — на русском), цитаты (RU / EN) × правила «Классика», «Похожие», «До ошибки»; отдельный режим «Признаки» в духе Dotadle; список героев по атрибутам; микшер громкости.
 
+**Overwatch** (ветка `overwatch`): та же игра, переключатель Dota 2 / Overwatch вверху меню. Режимы: герой по иконке способности, по фразе ульты, по цитате, по реплике (RU / EN / Мульти), «Угадай способность» по иконке и «Признаки» (пол, роль, подкласс, раса, родина, год). Overwatch © Blizzard Entertainment.
+
 ## Скачать
 
 Готовый установщик для Windows — в разделе [Releases](https://github.com/ya-ne-kurill1809/dotadle_ya_ne_kurill/releases). Dota 2, Steam и интернет для игры не нужны.
@@ -31,6 +33,7 @@
 | Собрать установщик `dist\Ugaday-geroya-Setup-<версия>.exe` | `npm run dist` |
 | Собрать APK для Android `dist\Ugaday-geroya-<версия>.apk` | `npm run apk` |
 | Пересобрать базу героев после обновления Доты | `npm run collect` |
+| Собрать Overwatch (`data/ow.js`, `assets/ow/`, иконки игр `assets/games/`) | `npm run collect-ow` |
 | Открыть игру в браузере | `node tools/serve.mjs`, затем http://localhost:5173 |
 | Перерисовать иконку приложения | `powershell -ExecutionPolicy Bypass -File tools\make-icon.ps1` |
 
@@ -43,6 +46,9 @@
 - `tools/heroes.json` — русское название (`ru`) и сленговые прозвища всех героев для ввода (пудж, шейкер, петух, фв...). Английские прозвища, настоящие имена и титулы сборщик добавляет сам с Dota 2 Wiki.
 - `tools/races.json` — раса героя для режима «Признаки» (составлена вручную, в игре этих данных нет).
 - `tools/positions.json` — позиции героя 1–5 (Керри, Мидер, Хардлейн, Саппорт, Хард саппорт), тоже вручную.
+- `tools/collect-ow.mjs` — сборщик Overwatch: всё берёт из установленной игры через DataTool (github.com/overtools/OWLib, `toolchain-release.zip` распаковать в `tools/datatool/`). Первый запуск распаковывает озвучку (~6 минут).
+- `tools/ow_heroes.json` — прозвища, раса и родина героев Overwatch (вручную); год выхода — в `YEARS` внутри сборщика.
+- `tools/ow_music.json` (необязательный) — список треков из `tools/cache/ow/music` для музыки меню Overwatch.
 - `tools/hero_years.json` — год выхода, если его нет на вики (новые герои).
 - `tools/ability_sounds.json` — (необязательно) ручная привязка способность → звуковое событие, если автоматика ошиблась.
 - `tools/s2v/` — Source 2 Viewer CLI для чтения файлов игры; `tools/cache/` — кэш, можно удалять.

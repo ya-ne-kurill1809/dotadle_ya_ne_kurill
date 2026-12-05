@@ -9,11 +9,15 @@ assets/heroes/
 assets/items/
 assets/game-fonts/
 assets/music/
+# Overwatch (файлы Blizzard) и иконки игр — собираются из установленных игр:  npm run collect-ow
+assets/ow/
+assets/games/
 data/
 
 # Инструменты и кэш сборщика данных (Source 2 Viewer ~150 МБ, распакованные файлы игры)
 tools/cache/
 tools/s2v/
+tools/datatool/
 
 # Ключ подписи APK и пароли — НИКОГДА не в репозиторий (лежат в C:\ugaday-android\keystore)
 *.jks

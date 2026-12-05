@@ -166,7 +166,7 @@ button.b:active{transform:scale(.98)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;color:var(--mute);font-size:13px;margin:12px 0 0}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
 .twrap{overflow-x:auto;margin-top:16px;padding-bottom:4px}
-.tgrid{display:grid;grid-template-columns:50px repeat(7,minmax(60px,1fr));gap:4px;min-width:500px}
+.tgrid{display:grid;grid-template-columns:50px repeat(var(--tn,7),minmax(60px,1fr));gap:4px;min-width:500px}
 .th{font:700 9px var(--head);letter-spacing:.3px;color:var(--mute);text-transform:uppercase;padding:4px 1px;display:grid;place-items:end center;text-align:center}
 .tc{border-radius:9px;padding:5px 3px;font-size:11.5px;font-weight:900;display:grid;place-items:center;text-align:center;min-height:54px;line-height:1.2;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);overflow-wrap:anywhere;
   animation:flip .45s ease both;animation-delay:calc(var(--i)*110ms);border:1px solid rgba(255,255,255,.12)}
@@ -185,7 +185,7 @@ button.b:active{transform:scale(.98)}
 /* Узкий экран (телефон): короткие подписи, все 7 колонок без прокрутки */
 .short{display:none}
 @media (max-width:560px){
-  .tgrid{grid-template-columns:36px repeat(7,minmax(0,1fr));gap:3px;min-width:0}
+  .tgrid{grid-template-columns:36px repeat(var(--tn,7),minmax(0,1fr));gap:3px;min-width:0}
   .tc{font-size:10px;min-height:46px;padding:3px 1px;border-radius:7px;overflow-wrap:normal}
   .tc.hero img{width:34px;height:34px}
   .th{font-size:7.5px;letter-spacing:0;padding:3px 0}
@@ -397,11 +397,11 @@ input:focus{border-color:rgba(255,255,255,.55);box-shadow:none}
 .tc.r{background:var(--cr)}
 .tc.hero{background:var(--glass)}
 /* Иконка героя целиком (16:9); на узком экране — квадратная мини-иконка */
-.tgrid{grid-template-columns:84px repeat(7,minmax(60px,1fr));min-width:540px}
+.tgrid{grid-template-columns:84px repeat(var(--tn,7),minmax(60px,1fr));min-width:540px}
 .tc.hero img.big{width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:0}
 .tc.hero img.sm{display:none}
 @media (max-width:560px){
-  .tgrid{grid-template-columns:36px repeat(7,minmax(0,1fr));min-width:0}
+  .tgrid{grid-template-columns:36px repeat(var(--tn,7),minmax(0,1fr));min-width:0}
   .tc.hero img.big{display:none}
   .tc.hero img.sm{display:block;width:30px;height:30px}
 }
@@ -429,6 +429,31 @@ input:focus{border-color:rgba(255,255,255,.55);box-shadow:none}
 .pitem .ult{border-radius:0}
 .foot{color:#6c7784;font-family:var(--text)}.foot a{color:#8e9aa8}
 @media (hover:none){.card:hover{background:var(--glass);border-color:var(--line)}}
+
+/* Переключатель игры (Dota 2 / Overwatch) — слева вверху, только в меню */
+.games{display:flex;gap:2px}
+.gbtn{display:flex;align-items:center;gap:8px;background:none;border:0;border-bottom:2px solid transparent;padding:4px 10px 5px 4px;color:var(--mute);font:700 13px var(--head);letter-spacing:2px;text-transform:uppercase;cursor:pointer;opacity:.55;transition:opacity .15s,color .15s,border-color .15s}
+.gbtn img{width:30px;height:30px;object-fit:contain;filter:grayscale(1);transition:filter .15s}
+.gbtn:hover{opacity:1;color:#fff}
+.gbtn.on{opacity:1;color:#fff;border-bottom-color:var(--red);cursor:default}
+.gbtn.on img,.gbtn:hover img{filter:none}
+@media (max-width:560px){.gbtn span{display:none}.gbtn{padding-right:4px}}
+
+/* Иконка способности вместо кнопки звука (Overwatch): белый знак на тёмном круге */
+.pic{width:156px;height:156px;margin:4px auto 0;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 50% 35%,#2b333b,#12161a 72%);box-shadow:0 10px 40px rgba(0,0,0,.5),inset 0 0 0 2px rgba(255,255,255,.3)}
+.pic img{width:96px;height:96px;object-fit:contain;filter:drop-shadow(0 0 12px rgba(255,255,255,.25))}
+
+/* Overwatch: иконки героев квадратные, иконки способностей — белые знаки на прозрачном фоне */
+body.ow .htile{aspect-ratio:1}
+body.ow .hgrid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+body.ow .choice img{width:44px;height:44px}
+body.ow .reveal img{width:72px;height:72px}
+body.ow img.sq{background:radial-gradient(circle,#2b333b,#12161a);padding:4px;object-fit:contain}
+body.ow .tgrid{grid-template-columns:60px repeat(var(--tn,6),minmax(60px,1fr))}
+body.ow .tc.hero img.big{aspect-ratio:1;width:48px;margin:0 auto}
+body.ow .hhead img{object-fit:contain;background:linear-gradient(180deg,#2a323a,#171b20)}
+body.ow .plist .abico{width:28px;height:28px;object-fit:contain;flex:none;background:#12161a;padding:3px}
+@media (max-width:560px){body.ow .tgrid{grid-template-columns:36px repeat(var(--tn,6),minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#fx{display:none}}
 </style>
 </head>
@@ -436,7 +461,11 @@ input:focus{border-color:rgba(255,255,255,.55);box-shadow:none}
 <div id="bgh"><i id="bghi"></i></div><div id="fog"></div><div id="fx"></div><div id="flash"></div><div id="confetti"></div>
 <div class="wrap">
   <div class="top">
-    <button class="iconbtn" id="back" hidden>← Меню</button><span class="spacer"></span>
+    <button class="iconbtn" id="back" hidden>← Меню</button>
+    <div class="games" id="games" role="group" aria-label="Игра">
+      <button class="gbtn" data-game="dota" title="Dota 2"><img src="assets/games/dota.png" alt="" onerror="this.remove()"><span>Dota 2</span></button>
+      <button class="gbtn" data-game="ow" title="Overwatch"><img src="assets/games/ow.png" alt="" onerror="this.remove()"><span>Overwatch</span></button>
+    </div><span class="spacer"></span>
     <span style="display:flex;gap:8px"><button class="iconbtn" id="openHeroesTop" title="Список героев">📖 Герои</button>
     <button class="iconbtn" id="mute" title="Громкость" aria-expanded="false" aria-controls="mixer">🔊</button></span>
     <div id="mixer" hidden role="dialog" aria-label="Громкость">
@@ -444,7 +473,7 @@ input:focus{border-color:rgba(255,255,255,.55);box-shadow:none}
       <label class="mxrow"><span>Общая</span><input type="range" id="v_master" min="0" max="100" step="1"><b id="v_master_n"></b></label>
       <label class="mxrow"><span>Герои<small>звуки и реплики</small></span><input type="range" id="v_heroes" min="0" max="100" step="1"><b id="v_heroes_n"></b></label>
       <label class="mxrow"><span>Интерфейс<small>щелчки и эффекты</small></span><input type="range" id="v_ui" min="0" max="100" step="1"><b id="v_ui_n"></b></label>
-      <label class="mxrow"><span>Музыка<small>в меню, из Доты</small></span><input type="range" id="v_music" min="0" max="100" step="1"><b id="v_music_n"></b></label>
+      <label class="mxrow"><span>Музыка<small id="v_music_hint">в меню, из Доты</small></span><input type="range" id="v_music" min="0" max="100" step="1"><b id="v_music_n"></b></label>
       <button class="mxmute" id="vmute">🔇 Без звука</button>
     </div>
   </div>
@@ -470,6 +499,7 @@ input:focus{border-color:rgba(255,255,255,.55);box-shadow:none}
     <div class="stage">
       <button class="play" id="play" aria-label="Проиграть звук"><svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z"/></svg></button>
       <div class="quote" id="quote" hidden></div>
+      <div class="pic" id="pic" hidden><img id="picImg" alt="Иконка способности"></div>
     </div>
     <div class="tries" id="tries"></div>
     <div id="typeBox">
@@ -486,7 +516,7 @@ input:focus{border-color:rgba(255,255,255,.55);box-shadow:none}
       <div class="choices" id="choices"></div>
       <div class="row"><button class="b go" id="next" hidden>Дальше</button></div>
     </div>
-    <div class="legend" id="legend" hidden><span><i style="background:var(--cg)"></i>совпало</span><span><i style="background:var(--cy)"></i>частично</span><span><i style="background:var(--cr)"></i>нет</span><span>⬆ ⬇ — загаданный новее / старше, сложнее / проще</span></div>
+    <div class="legend" id="legend" hidden><span><i style="background:var(--cg)"></i>совпало</span><span><i style="background:var(--cy)"></i>частично</span><span><i style="background:var(--cr)"></i>нет</span><span id="legendArrows">⬆ ⬇ — загаданный новее / старше, сложнее / проще</span></div>
     <div class="msg" id="msg"></div>
     <div class="twrap" id="twrap" hidden><div class="tgrid" id="tgrid"></div></div>
   </div>
@@ -523,9 +553,20 @@ input:focus{border-color:rgba(255,255,255,.55);box-shadow:none}
 </div>
 <div id="hdlg" hidden></div>
 <script src="data/data.js"></script>
+<script src="data/ow.js"></script>
 <script>
 {
-const ALL=window.QUIZ_DATA?.heroes??[];
+// ---------- Хранилище: рекорды, последний выбор, звук, история (в браузере может быть недоступно — не страшно)
+const store={get(k,d){try{const v=localStorage.getItem('quiz.'+k);return v?JSON.parse(v):d}catch{return d}},
+             set(k,v){try{localStorage.setItem('quiz.'+k,JSON.stringify(v))}catch{}}};
+// ---------- Игра: Dota 2 или Overwatch (переключатель вверху меню). Смена игры — перезагрузка страницы.
+const HAS_OW=!!window.QUIZ_DATA_OW?.heroes?.length;
+const GAME=store.get('game','dota')==='ow'&&HAS_OW?'ow':'dota';
+const OW=GAME==='ow';
+const DATA=OW?window.QUIZ_DATA_OW:window.QUIZ_DATA;
+const ALL=DATA?.heroes??[];
+document.body.classList.toggle('ow',OW);
+const gk=k=>OW?'ow.'+k:k; // у каждой игры свои рекорды, история показов и последний выбор режима
 const MAX_SOUND=8; // секунд: длинные звуки (Rot и т. п.) обрезаем
 const $=id=>document.getElementById(id);
 const norm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[\s\-'’._]/g,'');
@@ -545,29 +586,26 @@ const byId=new Map(ALL.map(h=>[h.id,h]));
 const TOUCH=matchMedia('(hover: none)').matches;
 const focusInput=el=>{if(!TOUCH)el.focus()};
 
-// ---------- Хранилище: рекорды, последний выбор, звук, история (в браузере может быть недоступно — не страшно)
-const store={get(k,d){try{const v=localStorage.getItem('quiz.'+k);return v?JSON.parse(v):d}catch{return d}},
-             set(k,v){try{localStorage.setItem('quiz.'+k,JSON.stringify(v))}catch{}}};
-
 // ---------- История показов: чтобы между партиями герои, звуки и цитаты не повторялись
 // t — счётчик показов; h[ключ героя] и i[ключ вопроса] — когда показывали последний раз
-const hist=store.get('hist',{t:0,h:{},i:{}});
+const hist=store.get(gk('hist'),{t:0,h:{},i:{}});
+const itemKey=it=>it.audio||it.text||it.img;
 const seenAt=(map,k)=>map[k]||0;
 function leastSeen(list,keyOf){ // давно не виденные — первыми, при равенстве — случайно
   return shuffle(list.slice()).sort((a,b)=>seenAt(hist.h,keyOf(a))-seenAt(hist.h,keyOf(b)));
 }
 function pickItem(srcKey,hero,items){
-  const k=it=>`${srcKey}:${hero.id}:${it.audio||it.text}`;
+  const k=it=>`${srcKey}:${hero.id}:${itemKey(it)}`;
   const min=Math.min(...items.map(it=>seenAt(hist.i,k(it))));
   const fresh=items.filter(it=>seenAt(hist.i,k(it))===min);
   return fresh[Math.floor(Math.random()*fresh.length)];
 }
 function markSeen(srcKey,hero,item){
   hist.t++;hist.h[`${srcKey}:${hero.id}`]=hist.t;
-  if(item)hist.i[`${srcKey}:${hero.id}:${item.audio||item.text}`]=hist.t;
+  if(item)hist.i[`${srcKey}:${hero.id}:${itemKey(item)}`]=hist.t;
   // Чистим самые старые записи, чтобы хранилище не разрасталось
   const ik=Object.keys(hist.i);if(ik.length>8000){ik.sort((a,b)=>hist.i[a]-hist.i[b]).slice(0,2000).forEach(k=>delete hist.i[k])}
-  store.set('hist',hist);
+  store.set(gk('hist'),hist);
 }
 
 // ---------- Звуки интерфейса: синтез через Web Audio, без файлов
@@ -618,10 +656,12 @@ function applyVolume(){audio.volume=volHeroes();store.set('vol',VOL);drawMute();
 
 // ---------- Музыка главного меню Доты (assets/music, берётся из игры). Играет в меню и на итогах,
 // во время раунда плавно затихает, чтобы не мешать слушать звук; приглушается, пока звучит герой.
-const MUSIC=['ui_main_01','ui_main_02','ui_startup_01','ui_startup_02','ui_startup_03'].map(n=>`assets/music/${n}.mp3`);
+// У Overwatch — треки из data/ow.js (если при сборке выбраны), иначе без музыки.
+const MUSIC=OW?(DATA.music??[]):['ui_main_01','ui_main_02','ui_startup_01','ui_startup_02','ui_startup_03'].map(n=>`assets/music/${n}.mp3`);
 const music=new Audio();music.preload='auto';
 window.QUIZ_MUSIC=MUSIC;window.QUIZ_MUSIC_PLAYING=()=>!music.paused; // для самопроверки
-let musicOn=false,musicLevel=0,musicTimer=null,musicBroken=false;
+let musicOn=false,musicLevel=0,musicTimer=null,musicBroken=!MUSIC.length;
+$('v_music_hint').textContent=OW?(MUSIC.length?'в меню, из Overwatch':'для Overwatch пока нет'):'в меню, из Доты';
 const volMusic=()=>VOL.muted?0:VOL.master*VOL.music;
 function nextTrack(){
   const cur=music.getAttribute('src'),pool=MUSIC.filter(m=>m!==cur);
@@ -649,9 +689,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInter
 let previewTimer=null;
 function previewHeroSound(){ // пример звука героя — только вне раунда, чтобы не сбить игру
   if(G&&$('game').classList.contains('on'))return;
-  const h=ALL[Math.floor(Math.random()*ALL.length)],a=h?.abilities?.[0];if(!a)return;
-  curBtn?.classList.remove('on');curBtn=null;audio.pause();audio.src=a.file;audio.currentTime=0;audio.play().catch(()=>{});
-  clearTimeout(previewTimer);previewTimer=setTimeout(()=>{if(audio.getAttribute('src')===a.file)audio.pause()},2500);
+  const h=ALL[Math.floor(Math.random()*ALL.length)],f=h?.abilities?.find(a=>a.file)?.file||h?.voice?.ru?.[0]?.file;if(!f)return;
+  curBtn?.classList.remove('on');curBtn=null;audio.pause();audio.src=f;audio.currentTime=0;audio.play().catch(()=>{});
+  clearTimeout(previewTimer);previewTimer=setTimeout(()=>{if(audio.getAttribute('src')===f)audio.pause()},2500);
 }
 const toggleMixer=show=>{$('mixer').hidden=!show;$('mute').setAttribute('aria-expanded',show)};
 $('mute').addEventListener('click',()=>{SFX.init();SFX.select();toggleMixer($('mixer').hidden)});
@@ -682,27 +722,41 @@ function confetti(n=60){
 function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
 
 // ---------- Что угадываем
-let cfg=store.get('last',{src:'ability',rule:'classic',qlang:'ru',vlang:'multi'});
-// Реплики: язык озвучки. Мульти — оба языка вперемешку.
-const voiceItems=(h,lang)=>{
+let cfg=store.get(gk('last'),{src:'ability',rule:'classic',qlang:'ru',vlang:'multi'});
+// Реплики: язык озвучки. Мульти — оба языка вперемешку. field — откуда реплики: voice или ultLines (Overwatch).
+const voiceItems=(h,lang,field='voice',extra='')=>{
+  const src=h[field]??{ru:[],en:[]};
   const tag=(list,alang)=>list.map(l=>({audio:l.file,alang,
-    info:`<i>«${esc(l.text)}»</i>`+(alang==='en'?'<br><small>голос на английском'+(l.textLang==='ru'?', перевод из игры':'')+'</small>':'')}));
-  const ru=tag(h.voice.ru,'ru'),en=tag(h.voice.en,'en');
+    info:`<i>«${esc(l.text)}»</i>`+(alang==='en'?'<br><small>'+(l.en&&l.textLang==='ru'?`«${esc(l.en)}», `:'')+'голос на английском'+(l.textLang==='ru'?', перевод из игры':'')+'</small>':'')+extra}));
+  const ru=tag(src.ru,'ru'),en=tag(src.en,'en');
   return lang==='ru'?ru:lang==='en'?en:[...ru,...en];
 };
 // Режим «Угадай способность»: ответ — сама способность. У одноимённых (Blink, Hex) в названии — герой.
+// В Overwatch название русское, английское — в прозвищах (можно вводить и так).
 const SKILLS=(()=>{
   const cnt={};ALL.forEach(h=>h.abilities.forEach(a=>{cnt[a.name]=(cnt[a.name]||0)+1}));
   return ALL.flatMap(h=>h.abilities.filter(a=>a.icon).map(a=>({
-    id:a.key,name:cnt[a.name]>1?`${a.name} (${h.name})`:a.name,short:a.name,icon:a.icon,mini:a.icon,aliases:[],hero:h,ab:a,skill:true})));
+    id:a.key,name:cnt[a.name]>1?`${a.name} (${h.name})`:a.name,short:a.name,icon:a.icon,mini:a.icon,aliases:a.en?[a.en]:[],hero:h,ab:a,skill:true})));
 })();
-// Режим «Угадай предмет»: ответ — предмет со своим звуком
-const ITEMS=(window.QUIZ_DATA?.items??[]).filter(i=>i.file).map(i=>({...i,mini:i.icon,item:true,aliases:i.aliases??[]}));
+// Режим «Угадай предмет»: ответ — предмет со своим звуком (только Dota)
+const ITEMS=OW?[]:(window.QUIZ_DATA?.items??[]).filter(i=>i.file).map(i=>({...i,mini:i.icon,item:true,aliases:i.aliases??[]}));
 const QUAL={consumable:'Расходник',component:'Компонент',common:'Обычный',rare:'Редкий',epic:'Эпический',artifact:'Артефакт',secret_shop:'Секретная лавка'};
 const itemInfo=i=>[i.ru&&i.ru!==i.name?i.ru:'',i.cost?i.cost+' золота':'',QUAL[i.quality]||''].filter(Boolean).join(' · ');
 const skillInfo=a=>[a.target+(a.channel?', канал':''),a.dmg?a.dmg+' урон':'',...a.tags.slice(0,3)].filter(Boolean).join(' · ');
 // Порядок = порядок в меню: сначала угадываем героя, потом саму способность и предмет
-const SOURCES={
+const ultName=h=>h.abilities.find(a=>a.ult)?.name;
+const SOURCES=OW?{
+  ability:{label:'По способности',desc:'Иконка способности → назови героя',title:'по способности',ico:'✨',color:'#ff8c42',
+    items:h=>h.abilities.filter(a=>a.icon).map(a=>({img:a.icon,info:esc(a.name)+(a.ult?' · ульта':'')+(a.en?`<br><small>${esc(a.en)}</small>`:'')}))},
+  ult:{label:'По ульте',desc:'Фраза, с которой герой включает ульту',title:'по ульте',ico:'💥',color:'#c77dff',
+    items:h=>voiceItems(h,cfg.vlang,'ultLines',ultName(h)?`<br><small>Ульта: ${esc(ultName(h))}</small>`:'')},
+  quote:{label:'По цитате',desc:'Фраза героя текстом, без звука',title:'по цитате',ico:'📜',color:'#6aa8ff',
+    items:h=>(h.quotes?.[cfg.qlang==='en'?'en':'ru']??[]).map(t=>({text:t,info:''}))},
+  voice:{label:'По реплике',desc:'Голос героя: русский, английский или оба',title:'по реплике',ico:'🗣️',color:'#3ddcb4',
+    items:h=>voiceItems(h,cfg.vlang)},
+  skill:{label:'Угадай способность',desc:'Иконка → назови саму способность',title:'по иконке',head:'Угадай способность',ico:'🎯',color:'#ffcf4a',answer:'skill',
+    items:s=>[{img:s.ab.icon,info:`${esc(s.hero.name)}${s.ab.ult?' · ульта':''}<br><small>${esc([s.ab.en,s.ab.kind].filter(Boolean).join(' · '))}</small>`}]},
+}:{
   ability:{label:'По способности',desc:'Звук любой способности героя',title:'по способности',ico:'✨',color:'#ff8c42',
     items:h=>h.abilities.map(a=>({audio:a.file,info:esc(a.name)+(a.ult?' · ульт':'')}))},
   ult:{label:'По ульту',desc:'Звук ультимейта',title:'по ульту',ico:'💥',color:'#c77dff',
@@ -716,7 +770,7 @@ const SOURCES={
   item:{label:'Угадай предмет',desc:'Звук предмета → назови предмет',title:'по звуку',head:'Угадай предмет',ico:'🗡️',color:'#5ec8ff',answer:'item',
     items:i=>[{audio:i.file,info:`<small>${esc(itemInfo(i))}</small>`}]},
 };
-const TRAITS={label:'Признаки',desc:'Как в Dotadle: называй героев и по цветным подсказкам вычисляй загаданного',title:'по признакам',ico:'🧩',color:'#3ddc84'};
+const TRAITS={label:'Признаки',desc:OW?'Называй героев и по цветным подсказкам вычисляй загаданного: роль, подкласс, родина…':'Как в Dotadle: называй героев и по цветным подсказкам вычисляй загаданного',title:'по признакам',ico:'🧩',color:'#3ddc84'};
 // ---------- Правила
 const RULES={
   classic:{label:'Классика',desc:'10 раундов, 3 попытки, очки 3/2/1',ico:'⚔️',color:'#f5c451',rounds:10,tries:3},
@@ -726,11 +780,26 @@ const RULES={
 const maxScore=rule=>rule.rounds?(rule.choices?rule.rounds:rule.rounds*rule.tries):null;
 if(!SOURCES[cfg.src]&&cfg.src!=='traits')cfg.src='ability';if(!RULES[cfg.rule])cfg.rule='classic';if(cfg.qlang!=='en')cfg.qlang='ru';if(!['ru','en','multi'].includes(cfg.vlang))cfg.vlang='multi';
 // У каждого языка свои рекорды и своя история показов
-const srcKey=src=>src==='quote'?'quote-'+cfg.qlang:src==='voice'?'voice-'+cfg.vlang:src;
-const LANGS={quote:{label:'Язык цитат:',key:'qlang',opts:[['ru','Русский'],['en','English']]},
-             voice:{label:'Язык озвучки:',key:'vlang',opts:[['ru','Русский'],['en','English'],['multi','Мульти']]}};
+const srcKey=src=>src==='quote'?'quote-'+cfg.qlang:src==='voice'||(OW&&src==='ult')?src+'-'+cfg.vlang:src;
+const VLANG={label:'Язык озвучки:',key:'vlang',opts:[['ru','Русский'],['en','English'],['multi','Мульти']]};
+const LANGS={quote:{label:'Язык цитат:',key:'qlang',opts:[['ru','Русский'],['en','English']]},voice:VLANG,...(OW?{ult:VLANG}:{})};
 const langSuffix=()=>{const L=LANGS[cfg.src];if(!L)return '';const o=L.opts.find(x=>x[0]===cfg[L.key]);return o?' ('+o[1]+')':''};
-let records=store.get('records',{});
+let records=store.get(gk('records'),{});
+// Подписи, которые зависят от игры
+const PH=OW?{hero:'Имя героя: трейсер, рейн, ангел...',skill:'Способность или герой: скачок, трейсер...',search:'Поиск: трейсер, Reaper...'}
+           :{hero:'Имя героя: шейкер, пудж, сф...',skill:'Способность или герой: hook, пудж...',search:'Поиск: пудж, Invoker...'};
+$('hsearch').placeholder=PH.search;
+$('foot').innerHTML=OW?'Озвучка, субтитры, иконки и названия: файлы Overwatch. Даты выхода героев: <a href="https://overwatch.fandom.com/" target="_blank" rel="noopener">Overwatch Wiki</a>. Overwatch © Blizzard Entertainment. Фанатский проект.'
+  :$('foot').innerHTML;
+// Переключатель игры: выбранная подсвечена; Overwatch без собранных данных — неактивен
+for(const b of document.querySelectorAll('.gbtn')){
+  const g=b.dataset.game;b.classList.toggle('on',g===GAME);b.setAttribute('aria-pressed',g===GAME);
+  if(g==='ow'&&!HAS_OW){b.disabled=true;b.title='Overwatch: данные не собраны (npm run collect-ow)'}
+}
+$('games').addEventListener('click',e=>{
+  const b=e.target.closest('[data-game]');if(!b||b.disabled||b.dataset.game===GAME)return;
+  SFX.select();store.set('game',b.dataset.game);document.body.style.transition='opacity .2s';document.body.style.opacity='0';setTimeout(()=>location.reload(),180);
+});
 
 // ---------- Плеер
 let G=null;
@@ -749,7 +818,7 @@ function setAccent(c){
 }
 function show(id){
   for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);
-  $('back').hidden=id==='menu';
+  $('back').hidden=id==='menu';$('games').hidden=id!=='menu';
   $('foot').hidden=id==='game';
   document.body.classList.toggle('in-menu',id==='menu'); // дымка — только в главном меню
   setMusic(id!=='game');
@@ -773,12 +842,13 @@ function drawMenu(){
 }
 function plural(n,a,b,c){const m=n%100,l=n%10;return m>10&&m<20?c:l===1?a:l>=2&&l<=4?b:c}
 function recText(sk,rule){const r=records[`${sk}:${rule}`];if(!r)return '';const m=maxScore(RULES[rule]);return '🏆 '+r.score+(m?' / '+m:'')}
-function poolFor(src){return src==='skill'?SKILLS:src==='item'?ITEMS:src==='traits'?ALL.filter(h=>h.traits?.year&&h.traits?.race&&h.traits?.positions?.length):ALL.filter(h=>SOURCES[src].items(h).length)}
-function pickSrc(e){const c=e.target.closest('[data-src]');if(c){SFX.select();cfg.src=c.dataset.src;store.set('last',cfg);drawMenu()}}
+const traitsReady=h=>h.traits?.year&&h.traits?.race&&(OW?h.traits.role:h.traits.positions?.length);
+function poolFor(src){return src==='skill'?SKILLS:src==='item'?ITEMS:src==='traits'?ALL.filter(traitsReady):ALL.filter(h=>SOURCES[src].items(h).length)}
+function pickSrc(e){const c=e.target.closest('[data-src]');if(c){SFX.select();cfg.src=c.dataset.src;store.set(gk('last'),cfg);drawMenu()}}
 $('srcCards').addEventListener('click',pickSrc);
 $('traitCard').addEventListener('click',pickSrc);
-$('ruleCards').addEventListener('click',e=>{const c=e.target.closest('[data-rule]');if(c){SFX.select();cfg.rule=c.dataset.rule;store.set('last',cfg);drawMenu()}});
-$('langSeg').addEventListener('click',e=>{const b=e.target.closest('[data-l]'),L=LANGS[cfg.src];if(b&&L){SFX.select();cfg[L.key]=b.dataset.l;store.set('last',cfg);drawMenu()}});
+$('ruleCards').addEventListener('click',e=>{const c=e.target.closest('[data-rule]');if(c){SFX.select();cfg.rule=c.dataset.rule;store.set(gk('last'),cfg);drawMenu()}});
+$('langSeg').addEventListener('click',e=>{const b=e.target.closest('[data-l]'),L=LANGS[cfg.src];if(b&&L){SFX.select();cfg[L.key]=b.dataset.l;store.set(gk('last'),cfg);drawMenu()}});
 
 // ---------- Партия
 function start(){
@@ -790,10 +860,11 @@ function start(){
   // Колода: сначала герои, которых давно не было в этом режиме
   G={mode:'quiz',sk,src:SOURCES[cfg.src],rule:RULES[cfg.rule],pool,deck:leastSeen(pool,h=>`${sk}:${h.id}`),r:0,score:0,log:[],sel:-1,
      answers:cfg.src==='skill'?SKILLS:cfg.src==='item'?ITEMS:ALL}; // что считается ответом: герои, способности или предметы
-  $('inp').placeholder=cfg.src==='skill'?'Способность или герой: hook, пудж...':cfg.src==='item'?'Предмет: бкб, арбалет, блинк...':'Имя героя: шейкер, пудж, сф...';
+  $('inp').placeholder=cfg.src==='skill'?PH.skill:cfg.src==='item'?'Предмет: бкб, арбалет, блинк...':PH.hero;
   setAccent(G.src.color);$('sub').textContent=G.src.title;
-  const quoteMode=!!G.src.items(pool[0])[0].text;
-  $('play').hidden=quoteMode;$('quote').hidden=!quoteMode;
+  // Что показываем в раунде: кнопку звука, цитату или картинку (иконку способности)
+  const it0=G.src.items(pool[0])[0],kind=it0.text?'text':it0.img?'img':'audio';
+  $('play').hidden=kind!=='audio';$('quote').hidden=kind!=='text';$('pic').hidden=kind!=='img';
   $('typeBox').hidden=!!G.rule.choices;$('choiceBox').hidden=!G.rule.choices;
   $('legend').hidden=true;$('twrap').hidden=true;$('go').textContent='Ответить';$('skip').textContent='Сдаюсь';
   show('game');round();
@@ -807,15 +878,17 @@ function round(){
   const hero=nextHero(),item=pickItem(G.sk,hero,G.src.items(hero));
   G.q={hero,item};G.tries=0;G.done=false;markSeen(G.sk,hero,item);
   meta();drawTries();hideSug();
+  const ask=item.text?'Кто это сказал?':item.img?(G.answers===SKILLS?'Что это за способность?':'Чья это способность?'):'';
   if(item.text){$('quote').textContent='«'+item.text+'»';audio.pause();audio.removeAttribute('src')}
+  else if(item.img){$('picImg').src=item.img;audio.pause();audio.removeAttribute('src')}
   else{audio.pause();audio.src=item.audio;audio.load();setTimeout(()=>{if(G&&!G.done&&audio.getAttribute('src'))playSound()},250)}
-  if(G.rule.choices){drawChoices();say(item.text?'Кто это сказал?':TOUCH?'Слушай и выбирай.':'Слушай и выбирай. Цифры 1–4 тоже работают.')}
+  if(G.rule.choices){drawChoices();say(ask||(TOUCH?'Слушай и выбирай.':'Слушай и выбирай. Цифры 1–4 тоже работают.'))}
   else{
     $('inp').value='';$('inp').disabled=false;$('go').textContent='Ответить';$('skip').style.display='';focusInput($('inp'));
-    say(item.text?'Кто это сказал?':'Звук можно включать сколько угодно раз.');
+    say(ask||'Звук можно включать сколько угодно раз.');
   }
   // Звук героев выключен в микшере — без него угадывать нечего
-  if(!item.text&&volHeroes()===0)say('<span class="bad">Звук героев выключен.</span> Включи его в микшере — кнопка 🔊 вверху справа.');
+  if(item.audio&&volHeroes()===0)say('<span class="bad">Звук героев выключен.</span> Включи его в микшере — кнопка 🔊 вверху справа.');
 }
 function meta(){
   if(G.mode==='traits'){$('meta').innerHTML=`Попыток: <b>${G.guesses.length}</b>`;return}
@@ -869,7 +942,7 @@ function choiceCandidates(h){
   if(voiceLike&&sex(h))narrow(x=>sex(x)===sex(h));
   // Реплики: варианты — герои, у которых есть озвучка на том же языке, что звучит сейчас
   const al=G.q.item.alang;if(al)narrow(x=>x.voice[al].length>0);
-  const score=x=>(near.has(x.id)?3:0)+(x.traits?.attr&&x.traits.attr===h.traits?.attr?1:0)+(x.traits?.attack===h.traits?.attack?.5:0);
+  const score=x=>(near.has(x.id)?3:0)+(x.traits?.[GROUPK]&&x.traits[GROUPK]===h.traits?.[GROUPK]?1:0)+(x.traits?.attack===h.traits?.attack?.5:0);
   const ranked=shuffle(cand).sort((a,b)=>score(b)-score(a));
   return shuffle(ranked.slice(0,Math.max(6,ranked.filter(x=>score(x)>=3).length))).slice(0,3);
 }
@@ -880,6 +953,7 @@ function skillCandidates(s){
   const sc=x=>{const b=x.ab;let v=0;
     if(b.target===a.target)v+=2;if(b.ult===a.ult)v+=1.5;if(b.dmg&&b.dmg===a.dmg)v+=1;
     if(b.channel===a.channel)v+=.5;if(b.aoe===a.aoe)v+=.5;
+    if(b.kind&&b.kind===a.kind)v+=2;if(OW&&x.hero.traits.role===s.hero.traits.role)v+=1; // Overwatch: оружие к оружию, та же роль
     v+=Math.min(3,b.tags.filter(t=>a.tags.includes(t)).length);if(x.hero===s.hero)v+=1;return v};
   const ranked=shuffle(G.pool.filter(x=>x!==s&&x.short!==s.short)).sort((p,q)=>sc(q)-sc(p));
   return shuffle(ranked.slice(0,8)).slice(0,3);
@@ -940,19 +1014,24 @@ function giveUp(){
 }
 
 // ---------- Режим «Признаки» (как в Dotadle)
-const TCOLS=[['gender','Пол'],['race','Раса'],['attr','Атрибут'],['attack','Атака'],['positions','Позиции'],['complexity','Сложность'],['year','Год']];
+const TCOLS=OW?[['gender','Пол'],['role','Роль'],['subrole','Подкласс'],['race','Раса'],['home','Родина'],['year','Год']]
+              :[['gender','Пол'],['race','Раса'],['attr','Атрибут'],['attack','Атака'],['positions','Позиции'],['complexity','Сложность'],['year','Год']];
 // Короткие подписи для телефона
 const SHORT={'Мужской':'Муж.','Женский':'Жен.','Группа':'Груп.','Сила':'Сила','Ловкость':'Ловк.','Интеллект':'Инт.','Универсал':'Унив.','Ближний':'Ближ.','Дальний':'Дальн.',
-  'Керри':'Кер','Мидер':'Мид','Хардлейн':'Хард','Саппорт':'Сап','Хард саппорт':'Х.сап','Морской народ':'Морск.','Человек':'Чел.','Божество':'Бож.','Существо':'Сущ.','Насекомое':'Насек.'};
-const THSHORT={'Атрибут':'Атр.','Позиции':'Поз.','Сложность':'Слож.'};
-const fmtShort=(k,v)=>k==='positions'?v.map(p=>SHORT[p]||p).join(' '):k==='complexity'?'★'.repeat(v):String(SHORT[v]??v??'—');
+  'Керри':'Кер','Мидер':'Мид','Хардлейн':'Хард','Саппорт':'Сап','Хард саппорт':'Х.сап','Морской народ':'Морск.','Человек':'Чел.','Божество':'Бож.','Существо':'Сущ.','Насекомое':'Насек.',
+  'Другое':'Др.','Поддержка':'Подд.','Атака с фланга':'Фланг','Живучий боец':'Живуч.','Специалист':'Спец.','Стойкость':'Стойк.','Инициатор':'Иниц.','Выживание':'Выжив.','Разведка':'Развед.',
+  'Животное':'Живот.','Великобритания':'Брит.','Нидерланды':'Нидерл.','Швейцария':'Швейц.','Австралия':'Австрал.'};
+const THSHORT={'Атрибут':'Атр.','Позиции':'Поз.','Сложность':'Слож.','Подкласс':'Подкл.','Родина':'Род.'};
+const fmtShort=(k,v)=>k==='positions'?v.map(p=>SHORT[p]||p).join(' '):k==='complexity'?'★'.repeat(v):String(SHORT[v]??(OW&&String(v).length>8?String(v).slice(0,6)+'.':v)??'—');
 const both=(full,short)=>full===short?esc(full):`<span class="full">${esc(full)}</span><span class="short">${esc(short)}</span>`;
 function startTraits(pool){
   const target=leastSeen(pool,h=>`traits:${h.id}`)[0];markSeen('traits',target,null);
   G={mode:'traits',target,guesses:[],done:false,sel:-1,log:[]};
-  setAccent(TRAITS.color);$('sub').textContent=TRAITS.title;$('inp').placeholder='Имя героя: шейкер, пудж, сф...';
-  $('play').hidden=true;$('quote').hidden=true;$('choiceBox').hidden=true;$('typeBox').hidden=false;
+  setAccent(TRAITS.color);$('sub').textContent=TRAITS.title;$('inp').placeholder=PH.hero;
+  $('play').hidden=true;$('quote').hidden=true;$('pic').hidden=true;$('choiceBox').hidden=true;$('typeBox').hidden=false;
   $('legend').hidden=false;$('twrap').hidden=false;
+  $('legendArrows').textContent=OW?'⬆ ⬇ — загаданный вышел позже / раньше':'⬆ ⬇ — загаданный новее / старше, сложнее / проще';
+  $('tgrid').style.setProperty('--tn',TCOLS.length);
   $('tgrid').innerHTML='<div class="th">Герой</div>'+TCOLS.map(([,t])=>`<div class="th">${both(t,THSHORT[t]||t)}</div>`).join('');
   $('inp').value='';$('inp').disabled=false;$('go').textContent='Проверить';$('skip').textContent='Сдаюсь';$('skip').style.display='';
   drawTries();meta();show('game');focusInput($('inp'));
@@ -994,7 +1073,7 @@ function traitsOver(ok){
   if(ok){SFX.ok();flash('ok');confetti(70)}else{SFX.bad();flash('bad')}
   const n=G.guesses.length;
   say((ok?`<span class="good">Угадал за ${n} ${plural(n,'попытку','попытки','попыток')}!</span>`:'<span class="bad">Сдался.</span>')
-    +`<div class="reveal">${h.icon?`<img src="${h.icon}" alt="">`:''}<div><div class="nm">${esc(h.name)}</div>${ruName(h)}<small>${esc(h.traits.race)} · ${esc(h.traits.attr)} · ${h.traits.year}</small></div></div>`);
+    +`<div class="reveal">${h.icon?`<img src="${h.icon}" alt="">`:''}<div><div class="nm">${esc(h.name)}</div>${ruName(h)}<small>${esc((OW?[h.traits.role,h.traits.subrole,h.traits.home]:[h.traits.race,h.traits.attr]).filter(Boolean).join(' · '))} · ${h.traits.year}</small></div></div>`);
 }
 
 function end(){
@@ -1002,11 +1081,11 @@ function end(){
   if(G.mode==='traits'){endTraits();return}
   const key=`${G.sk}:${cfg.rule}`,prev=records[key],m=maxScore(G.rule);
   const isRec=G.score>0&&(!prev||G.score>prev.score);
-  if(isRec){records[key]={score:G.score,date:new Date().toISOString().slice(0,10)};store.set('records',records)}
+  if(isRec){records[key]={score:G.score,date:new Date().toISOString().slice(0,10)};store.set(gk('records'),records)}
   $('final').textContent=G.score+(m?' / '+m:'');
   $('rank').textContent=comment();
   $('recNote').innerHTML=isRec?'<span class="newrec">🏆 НОВЫЙ РЕКОРД!</span>':prev?`<span class="oldrec">Рекорд: ${prev.score}${m?' / '+m:''}</span>`:'';
-  $('log').innerHTML=G.log.map(({h,item,pts,ok})=>`<li><span class="who">${h.mini?`<img src="${h.mini}" alt="">`:''}<span>${esc(h.name)}${h.item?(h.ru&&h.ru!==h.name?' <small>— '+esc(h.ru)+'</small>':''):h.skill?' <small>— '+esc(h.hero.name)+'</small>':item.info&&!item.text&&G.src!==SOURCES.voice?' <small>— '+item.info+'</small>':''}</span></span><span style="color:${ok?'var(--radiant)':'var(--dire)'}">${ok?'+'+pts:'0'}</span></li>`).join('');
+  $('log').innerHTML=G.log.map(({h,item,pts,ok})=>`<li><span class="who">${h.mini?`<img src="${h.mini}" alt="">`:''}<span>${esc(h.name)}${h.item?(h.ru&&h.ru!==h.name?' <small>— '+esc(h.ru)+'</small>':''):h.skill?' <small>— '+esc(h.hero.name)+'</small>':item.info&&!item.text&&!item.alang?' <small>— '+item.info.split('<br>')[0]+'</small>':''}</span></span><span style="color:${ok?'var(--radiant)':'var(--dire)'}">${ok?'+'+pts:'0'}</span></li>`).join('');
   $('meta').textContent=`${G.src.label}${langSuffix()} · ${G.rule.label}`;
   show('end');$('again').focus();
   if(isRec){SFX.record();confetti(110)}else SFX.over();
@@ -1014,7 +1093,7 @@ function end(){
 function endTraits(){
   const n=G.guesses.length,prev=records['traits'];
   const isRec=G.won&&(!prev||n<prev.score); // меньше попыток — лучше
-  if(isRec){records['traits']={score:n,date:new Date().toISOString().slice(0,10)};store.set('records',records)}
+  if(isRec){records['traits']={score:n,date:new Date().toISOString().slice(0,10)};store.set(gk('records'),records)}
   $('final').innerHTML=G.won?`${n} <small>${plural(n,'попытка','попытки','попыток')}</small>`:'—';
   $('rank').textContent=!G.won?`Это был ${G.target.name}. В следующий раз получится!`:n<=2?'Телепат! С первых попыток.':n<=5?'Отличная дедукция.':n<=9?'Хорошо вычислил.':'Долго, но дожал!';
   $('recNote').innerHTML=isRec?'<span class="newrec">🏆 НОВЫЙ РЕКОРД!</span>':prev?`<span class="oldrec">Рекорд: ${prev.score} ${plural(prev.score,'попытка','попытки','попыток')}</span>`:'';
@@ -1028,8 +1107,10 @@ function comment(){
   if(r.endless)return s>=25?'Легенда. Ты точно не подсматриваешь?':s>=15?'Мощная серия!':s>=7?'Хорошо идёшь.':s>=1?'Для разогрева сойдёт.':'Первый же герой подвёл.';
   const p=s/maxScore(r);
   if(G.src===SOURCES.quote) // цитаты — текст без звука, «слух» тут ни при чём
-    return p>=.9?'Знаешь каждую фразу. Ты точно не сценарист Доты?':p>=.7?'Мощно, героев узнаёшь с полуслова.':p>=.4?'Неплохо, но есть куда расти.':'Похоже, героев ты больше слушаешь, чем читаешь.';
-  return p>=.9?'Ухо Божье. Тебя в кастеры.':p>=.7?'Мощно, слышишь Доту насквозь.':p>=.4?'Неплохо, но есть куда расти.':'Кажется, кто-то играет без звука.';
+    return p>=.9?`Знаешь каждую фразу. Ты точно не сценарист ${OW?'Overwatch':'Доты'}?`:p>=.7?'Мощно, героев узнаёшь с полуслова.':p>=.4?'Неплохо, но есть куда расти.':'Похоже, героев ты больше слушаешь, чем читаешь.';
+  if(G.src===SOURCES.ability&&OW||G.src===SOURCES.skill&&OW) // иконки — глаза, а не уши
+    return p>=.9?'Знаешь каждую иконку на панели. Мейн всех героев?':p>=.7?'Мощно, способности узнаёшь с одного взгляда.':p>=.4?'Неплохо, но есть куда расти.':'Кажется, кто-то не смотрит на панель способностей.';
+  return p>=.9?(OW?'Ухо Божье. Тебя в комментаторы.':'Ухо Божье. Тебя в кастеры.'):p>=.7?(OW?'Мощно, слышишь всех героев насквозь.':'Мощно, слышишь Доту насквозь.'):p>=.4?'Неплохо, но есть куда расти.':'Кажется, кто-то играет без звука.';
 }
 
 // ---------- Подсказки при вводе
@@ -1039,7 +1120,7 @@ function showSug(){
   const q=$('inp').value.trim();
   if(G?.answers===SKILLS){
     // Способности: по названию (сначала) или по имени/прозвищу героя — тогда все его способности
-    const byName=SKILLS.filter(s=>matchStart([s.short,s.name],q));
+    const byName=SKILLS.filter(s=>matchStart([s.short,s.name,...s.aliases],q));
     const byHero=SKILLS.filter(s=>!byName.includes(s)&&matchStart(keys(s.hero),q));
     G.sel=-1;$('sug').innerHTML=[...byName,...byHero].slice(0,8).map(s=>`<div data-name="${esc(s.name)}"><img src="${s.icon}" alt="" class="sq"><span>${esc(s.name)}<small class="hn">${esc(s.hero.name)}</small></span></div>`).join('');
     return;
@@ -1071,14 +1152,17 @@ $('inp').addEventListener('keydown',e=>{
 });
 
 // ---------- Список героев: разбивка по атрибутам, как на dota2.com/heroes
-const ATTRS=[['Сила','#e8543c'],['Ловкость','#4cc94a'],['Интеллект','#3fa7ff'],['Универсал','#b47cff']];
+// В Overwatch вместо атрибутов — роли
+const ATTRS=OW?[['Танк','#5aa0e6'],['Урон','#e8543c'],['Поддержка','#4cc94a']]:[['Сила','#e8543c'],['Ловкость','#4cc94a'],['Интеллект','#3fa7ff'],['Универсал','#b47cff']];
+const GROUPK=OW?'role':'attr';
 const attrColor=a=>(ATTRS.find(x=>x[0]===a)||[,'#f5c451'])[1];
 const HF={q:'',attr:'',cx:0};
 // Идёт ли раунд, в котором ещё можно ответить: тогда клик по герою — это ответ
 const inGame=()=>!!G&&$('game').classList.contains('on')&&!G.done;
 function openHeroes(){
   $('hattr').innerHTML=`<button data-a="">Все</button>`+ATTRS.map(([a,c])=>`<button data-a="${a}"><i class="adot" style="background:${c};color:${c}"></i>${a}</button>`).join('');
-  $('hcx').innerHTML=`<button data-c="0">Любая</button>`+[1,2,3].map(n=>`<button data-c="${n}" title="Сложность ${n}">${'★'.repeat(n)}</button>`).join('');
+  $('hcx').innerHTML=OW?'':`<button data-c="0">Любая</button>`+[1,2,3].map(n=>`<button data-c="${n}" title="Сложность ${n}">${'★'.repeat(n)}</button>`).join('');
+  $('hcx').hidden=OW;
   $('hphint').textContent=inGame()?(G.mode==='quiz'&&G.rule.choices?'· клик по герою — выбрать его среди вариантов':'· клик по герою — подставить его в ответ'):`· всего ${ALL.length} · клик — карточка героя`;
   drawHeroes();$('hpanel').hidden=false;$('hpanel').scrollTop=0;SFX.select();
   setTimeout(()=>focusInput($('hsearch')),50);
@@ -1106,10 +1190,10 @@ function drawHeroes(){
   for(const b of $('hattr').children)b.classList.toggle('on',b.dataset.a===HF.attr);
   for(const b of $('hcx').children)b.classList.toggle('on',+b.dataset.c===HF.cx);
   const n=norm(HF.q);
-  const ok=h=>(!n||keys(h).some(a=>norm(a).includes(n)))&&(!HF.attr||h.traits?.attr===HF.attr)&&(!HF.cx||h.traits?.complexity===HF.cx);
+  const ok=h=>(!n||keys(h).some(a=>norm(a).includes(n)))&&(!HF.attr||h.traits?.[GROUPK]===HF.attr)&&(!HF.cx||h.traits?.complexity===HF.cx);
   let html='';
   for(const [a,c] of ATTRS){
-    const list=ALL.filter(h=>h.traits?.attr===a&&ok(h));
+    const list=ALL.filter(h=>h.traits?.[GROUPK]===a&&ok(h));
     if(!list.length)continue;
     html+=`<div class="hsec"><h3 style="color:${c}"><i class="adot" style="background:${c}"></i>${a}<small>${list.length}</small></h3><div class="hgrid">`
       +list.map(h=>`<button class="htile" style="--c:${c}" data-h="${h.id}" title="${esc(h.name)}"><img src="${h.icon}" alt="" loading="lazy"><span>${esc(h.name)}</span></button>`).join('')+'</div></div>';
@@ -1117,7 +1201,7 @@ function drawHeroes(){
   $('hlist').innerHTML=html||'<div class="hempty">Никого не нашлось.</div>';
 }
 function heroCard(id){
-  const h=byId.get(id);if(!h)return;const t=h.traits??{},c=attrColor(t.attr);
+  const h=byId.get(id);if(!h)return;const t=h.traits??{},c=attrColor(t[GROUPK]);
   const badge=(k,v)=>v?`<span class="badge"><b>${k}</b>${esc(v)}</span>`:'';
   const pitem=(file,body,extra='')=>`<div class="pitem"><button class="pbtn" data-f="${file}" aria-label="Слушать">▶</button><span>${body}</span>${extra}</div>`;
   // В карточке: до 4 русских и до 3 английских реплик
@@ -1126,10 +1210,13 @@ function heroCard(id){
     <button class="iconbtn x" data-close>✕</button>
     <div class="hhead"><img src="${h.portrait||h.icon}" alt="">
       <div><h2>${esc(h.name)}</h2>${h.ru?`<div class="hru">${esc(h.ru)}</div>`:''}<div class="badges">
-        ${badge('Атрибут',t.attr)}${badge('Атака',t.attack)}${badge('Сложность',t.complexity?'★'.repeat(t.complexity):'')}
-        ${badge('Позиции',(t.positions||[]).join(', '))}${badge('Раса',t.race)}${badge('Пол',t.gender)}${badge('Вышел',t.year?String(t.year):'')}
+        ${OW?badge('Роль',t.role)+badge('Подкласс',t.subrole)+badge('Родина',t.home)
+            :badge('Атрибут',t.attr)+badge('Атака',t.attack)+badge('Сложность',t.complexity?'★'.repeat(t.complexity):'')+badge('Позиции',(t.positions||[]).join(', '))}
+        ${badge('Раса',t.race)}${badge('Пол',t.gender)}${badge('Вышел',t.year?String(t.year):'')}
       </div></div></div>
-    ${h.abilities.length?`<h4>Способности</h4><div class="plist">${h.abilities.map(a=>pitem(a.file,`<b>${esc(a.name)}</b>`,a.ult?'<span class="ult">УЛЬТ</span>':'')).join('')}</div>`:''}
+    ${h.abilities.length?`<h4>Способности</h4><div class="plist">${h.abilities.map(a=>a.file
+        ?pitem(a.file,`<b>${esc(a.name)}</b>`,a.ult?'<span class="ult">УЛЬТ</span>':'')
+        :`<div class="pitem">${a.icon?`<img class="abico" src="${a.icon}" alt="">`:''}<span><b>${esc(a.name)}</b>${a.en&&a.en!==a.name?` <small>${esc(a.en)}</small>`:''}</span>${a.ult?'<span class="ult">УЛЬТА</span>':''}</div>`).join('')}</div>`:''}
     ${voice.length?`<h4>Реплики</h4><div class="plist">${voice.map(l=>pitem(l.file,`<i>«${esc(l.text)}»</i>`,`<span class="ult" style="color:var(--mute);border-color:var(--line)">${l.a}</span>`)).join('')}</div>`:''}
   </div>`;
   $('hdlg').hidden=false;SFX.select();$('hdlg').querySelector('[data-close]').focus();
@@ -1174,7 +1261,7 @@ document.addEventListener('keydown',e=>{
   if(!G||G.mode!=='quiz'||!$('game').classList.contains('on')||!G.rule.choices||e.target.tagName==='INPUT'||!$('hpanel').hidden)return;
   if(/^[1-4]$/.test(e.key)){SFX.click();choose(+e.key-1)}
   else if(e.key==='Enter'&&G.done){e.preventDefault();advance()}
-  else if(e.key===' '&&!G.q.item.text){e.preventDefault();playSound()}
+  else if(e.key===' '&&G.q.item.audio){e.preventDefault();playSound()}
 });
 
 // ---------- Android (Capacitor): системная кнопка «Назад»

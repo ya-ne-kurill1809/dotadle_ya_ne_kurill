@@ -64,9 +64,12 @@ function selfTest(w) {
     try {
       const report = await w.webContents.executeJavaScript(`(async () => {
         await document.fonts.ready;
-        const H = window.QUIZ_DATA?.heroes ?? [];
+        const H = window.QUIZ_DATA?.heroes ?? [], OWH = window.QUIZ_DATA_OW?.heroes ?? [];
         const files = [...H.flatMap(h => [...h.abilities.map(a => a.file), ...h.voice.ru.map(l => l.file), ...h.voice.en.map(l => l.file)]),
-                       ...(window.QUIZ_DATA?.items ?? []).map(i => i.file), ...(window.QUIZ_MUSIC ?? [])];
+                       ...(window.QUIZ_DATA?.items ?? []).map(i => i.file), ...(window.QUIZ_MUSIC ?? []),
+                       ...OWH.flatMap(h => [...h.voice.ru, ...h.voice.en, ...h.ultLines.ru, ...h.ultLines.en].map(l => l.file)),
+                       ...(window.QUIZ_DATA_OW?.music ?? [])].filter(Boolean);
+        const owImgs = OWH.flatMap(h => [h.icon, h.portrait, ...h.abilities.map(a => a.icon)]).filter(Boolean);
         const ctx = new OfflineAudioContext(1, 1, 44100);
         let bad = [];
         for (let i = 0; i < files.length; i += 16) {
@@ -74,13 +77,14 @@ function selfTest(w) {
             try { const r = await fetch(f); await ctx.decodeAudioData(await r.arrayBuffer()); } catch (e) { bad.push(f); }
           }));
         }
-        const imgs = H.flatMap(h => [h.icon, h.mini, h.portrait]).filter(Boolean);
+        const imgs = [...H.flatMap(h => [h.icon, h.mini, h.portrait]).filter(Boolean), ...owImgs, 'assets/games/dota.png', 'assets/games/ow.png'];
         let badImg = 0;
         await Promise.all(imgs.map(src => new Promise(res => { const i = new Image(); i.onload = res; i.onerror = () => { badImg++; res(); }; i.src = src; })));
         let storage = false;
         try { localStorage.setItem('quiz.selftest', '1'); storage = localStorage.getItem('quiz.selftest') === '1'; localStorage.removeItem('quiz.selftest'); } catch {}
         return {
-          heroes: H.length,
+          game: document.body.classList.contains('ow') ? 'ow' : 'dota',
+          heroes: H.length, owHeroes: OWH.length,
           sounds: files.length, badSounds: bad.length, badSample: bad.slice(0, 5),
           images: imgs.length, badImages: badImg,
           fontReaver: [...document.fonts].some(f => f.family.replace(/"/g,'') === 'Reaver' && f.status === 'loaded'),

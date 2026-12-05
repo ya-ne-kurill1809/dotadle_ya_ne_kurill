@@ -1,0 +1,54 @@
+{
+  "name": "ugaday-geroya",
+  "productName": "Угадай героя",
+  "version": "1.0.0",
+  "description": "Фанатская викторина по Dota 2: угадай героя по звуку, реплике или цитате",
+  "main": "main.js",
+  "private": true,
+  "author": "Фанатский проект (Dota 2 © Valve)",
+  "scripts": {
+    "start": "electron .",
+    "collect": "node tools/collect.mjs",
+    "dist": "electron-builder --win nsis",
+    "apk": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-apk.ps1"
+  },
+  "build": {
+    "appId": "local.fan.ugaday-geroya",
+    "productName": "Угадай героя",
+    "artifactName": "Ugaday-geroya-Setup-${version}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "index.html",
+      "data/**",
+      "assets/**",
+      "package.json"
+    ],
+    "asar": true,
+    "compression": "normal",
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Угадай героя"
+    }
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@fontsource/montserrat": "^5.3.0",
+    "@fontsource/nunito": "^5.3.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  }
+}

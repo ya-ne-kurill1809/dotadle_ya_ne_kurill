@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Угадай героя</title>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<style>
+:root{
+  --bg:#07090d;--ink:#f3efe6;--mute:#9aa3ad;
+  --glass:rgba(255,255,255,.045);--glass2:rgba(255,255,255,.08);--line:rgba(255,255,255,.10);
+  --gold:#f5c451;--gold2:#ff9f1c;--radiant:#3ddc84;--dire:#ff4d4d;
+  --cg:#238a52;--cy:#b8871a;--cr:#9e3333; /* клетки режима «Признаки» */
+  --accent:#ff8c42; /* меняется по виду вопросов */
+  --head:Montserrat,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;display:flex;justify-content:center;overflow-x:hidden;
+  background:
+    radial-gradient(circle at 0% 0%,rgba(61,220,132,.22),transparent 42%),
+    radial-gradient(circle at 100% 100%,rgba(255,77,77,.24),transparent 44%),
+    radial-gradient(ellipse at 50% -10%,rgba(245,196,81,.20),transparent 60%),
+    var(--bg);
+  background-attachment:fixed}
+button{font:inherit;color:inherit}
+
+/* Искры на фоне */
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.spark{position:absolute;bottom:-10px;width:4px;height:4px;border-radius:50%;opacity:0;animation:rise linear infinite}
+@keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}10%{opacity:.9}100%{transform:translateY(-105vh) translateX(var(--dx)) scale(1);opacity:0}}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .35s}
+#flash.ok{background:radial-gradient(circle,transparent 40%,rgba(61,220,132,.35));opacity:1}
+#flash.bad{background:radial-gradient(circle,transparent 40%,rgba(255,77,77,.35));opacity:1}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:20}
+.cf{position:absolute;width:9px;height:14px;border-radius:2px;animation:cf 1.1s cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes cf{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+
+.wrap{position:relative;z-index:2;width:100%;max-width:680px;padding:22px 18px 48px;text-align:center}
+.top{display:flex;justify-content:space-between;align-items:center;min-height:36px;margin-bottom:4px;position:relative}
+/* Микшер громкости */
+#mixer{position:absolute;right:0;top:calc(100% + 8px);z-index:22;width:min(320px,calc(100vw - 36px));background:linear-gradient(160deg,#171c23,#0e1216);border:1px solid var(--line);border-radius:14px;
+  padding:14px 16px 16px;text-align:left;box-shadow:0 18px 50px rgba(0,0,0,.6);animation:in .15s ease}
+.mxtitle{font:800 12px var(--head);letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+.mxrow{display:grid;grid-template-columns:92px 1fr 42px;align-items:center;gap:10px;padding:7px 0;cursor:pointer}
+.mxrow span{font-weight:900;font-size:15px;line-height:1.15}
+.mxrow small{display:block;color:var(--mute);font-weight:400;font-size:11.5px}
+.mxrow b{font:700 13px var(--head);text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.mxrow input{width:100%;accent-color:var(--gold);height:22px;cursor:pointer}
+#mixer.muted .mxrow{opacity:.45}
+.mxmute{margin-top:10px;width:100%;border:1px solid var(--line);background:var(--glass2);color:var(--ink);border-radius:10px;padding:9px;font-weight:900;cursor:pointer}
+.mxmute.on{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1c1204;border-color:transparent}
+.iconbtn{background:var(--glass);border:1px solid var(--line);border-radius:10px;cursor:pointer;padding:6px 12px;color:var(--mute);font-size:15px;transition:background .15s,color .15s}
+.iconbtn:hover{background:var(--glass2);color:var(--ink)}
+.spacer{width:1px}
+h1{font-family:var(--head);font-weight:800;font-size:clamp(28px,7vw,48px);line-height:1.05;margin:8px 0 10px;text-transform:uppercase;letter-spacing:1px;
+  background:linear-gradient(180deg,#fff6d6 0%,var(--gold) 45%,var(--gold2) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 18px rgba(245,196,81,.35))}
+h1 span{display:block;margin-top:6px;font-size:.5em;font-weight:700;letter-spacing:3px;background:linear-gradient(90deg,var(--accent),#fff 50%,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 14px color-mix(in srgb,var(--accent) 60%,transparent))}
+.meta{color:#d8d2c2;font-weight:900;letter-spacing:3px;font-size:13px;margin-bottom:22px;min-height:20px;text-transform:uppercase}
+.meta b{color:var(--gold)}
+.screen{display:none;animation:in .35s ease}
+.screen.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+
+/* Меню */
+.group{margin:0 0 22px;text-align:left}
+.group h2{font-family:var(--head);font-size:11px;letter-spacing:2px;color:var(--mute);font-weight:700;margin:0 0 10px;text-transform:uppercase}
+.cards{display:grid;gap:10px}
+.srcs{grid-template-columns:repeat(4,1fr)}
+.rules{grid-template-columns:repeat(3,1fr)}
+@media (max-width:600px){.srcs{grid-template-columns:repeat(2,1fr)}}
+.card{--c:var(--gold);position:relative;overflow:hidden;background:var(--glass);border:1.5px solid var(--line);border-radius:14px;padding:14px 14px 12px;cursor:pointer;text-align:left;transition:transform .15s,border-color .15s,box-shadow .15s,background .15s}
+.card::before{content:'';position:absolute;inset:0 auto 0 0;width:4px;background:var(--c);opacity:.55;transition:opacity .15s}
+.card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 50%,transparent)}
+.card.sel{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:0 0 0 1px var(--c),0 8px 28px color-mix(in srgb,var(--c) 30%,transparent)}
+.card.sel::before{opacity:1}
+.card:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.card .ico{font-size:24px;line-height:1;display:block;margin-bottom:6px;filter:saturate(.45) brightness(.85);opacity:.75;transition:filter .15s,opacity .15s}
+.card.sel .ico,.card:hover .ico{filter:saturate(.8) brightness(.95);opacity:.95}
+.card b{display:block;font-size:16px;font-weight:900}
+.card small{display:block;color:var(--mute);font-size:13px;line-height:1.35;margin-top:3px}
+.card .rec{color:var(--gold);font-size:12px;font-weight:700;margin-top:6px;display:block;min-height:17px}
+.card.wide{display:flex;align-items:center;gap:14px}
+.card.wide .ico{font-size:34px;margin:0}
+.card.wide .rec{margin-left:auto;white-space:nowrap}
+.card .new{font:700 10px var(--head);letter-spacing:1px;color:#1c1204;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+.seg{display:inline-flex;gap:3px;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:3px;margin-top:10px}
+.seg button{border:0;background:none;cursor:pointer;padding:7px 16px;border-radius:9px;font-weight:900;font-size:14px;color:var(--mute);transition:background .15s,color .15s}
+.seg button.on{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1c1204}
+.seglabel{color:var(--mute);font-size:13px;margin-right:8px}
+.info{color:var(--mute);margin:2px 0 14px;min-height:24px;font-size:15px}
+.info b{color:var(--ink)}
+
+/* Раунд */
+.stage{position:relative}
+.play{position:relative;width:156px;height:156px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;margin:4px auto 0;
+  background:radial-gradient(circle at 50% 38%,#2e2a22,#0d0f12 70%);box-shadow:0 0 50px color-mix(in srgb,var(--accent) 35%,transparent),inset 0 0 0 2px rgba(255,255,255,.06);transition:transform .15s}
+.play::before{content:'';position:absolute;inset:-5px;border-radius:50%;padding:5px;background:conic-gradient(var(--gold),var(--accent),var(--gold2),var(--gold));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.play:hover{transform:scale(1.05)}
+.play:active{transform:scale(.97)}
+.play:focus-visible{outline:3px solid #fff;outline-offset:8px}
+.play svg{width:62px;height:62px;fill:var(--gold);margin-left:8px;filter:drop-shadow(0 0 10px rgba(245,196,81,.5))}
+.play.on::before{animation:spin 1.2s linear infinite}
+.play.on{box-shadow:0 0 70px color-mix(in srgb,var(--accent) 60%,transparent),inset 0 0 0 2px rgba(255,255,255,.06)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.quote{min-height:150px;display:grid;place-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 16%,transparent),var(--glass));border:1.5px solid color-mix(in srgb,var(--accent) 55%,transparent);border-radius:16px;padding:22px 26px;
+  font-size:clamp(19px,4.4vw,24px);line-height:1.4;font-weight:700;box-shadow:0 10px 40px color-mix(in srgb,var(--accent) 18%,transparent)}
+.tries{display:flex;gap:10px;justify-content:center;margin:22px 0 16px;min-height:10px}
+.tries:empty{margin:0 0 14px}
+.try{width:52px;height:10px;border-radius:6px;background:var(--glass2);transition:background .25s,box-shadow .25s}
+.try.x{background:var(--dire);box-shadow:0 0 12px rgba(255,77,77,.6)}
+.try.ok{background:var(--radiant);box-shadow:0 0 12px rgba(61,220,132,.6)}
+.field{position:relative}
+input{width:100%;font:inherit;font-size:19px;font-weight:700;padding:15px 18px;background:rgba(0,0,0,.35);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;outline:none;transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:#6f7780;font-weight:400}
+input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(245,196,81,.15)}
+input:disabled{opacity:.5}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#141920;border:1px solid var(--line);border-radius:12px;z-index:5;text-align:left;max-height:280px;overflow:auto;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.sug:empty{display:none}
+.sug div{padding:9px 14px;cursor:pointer;display:flex;align-items:center;gap:12px;font-weight:700}
+.sug img{width:26px;height:26px;flex:none;pointer-events:none}
+.sug span{pointer-events:none}
+.sug div.used{opacity:.4}
+.sug div:hover,.sug div.a{background:rgba(245,196,81,.12);color:var(--gold)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.choice{display:flex;align-items:center;gap:12px;background:var(--glass);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;text-align:left;font-weight:900;min-height:62px;transition:transform .12s,border-color .12s,background .12s}
+.choice:hover:not(:disabled){border-color:var(--gold);transform:translateY(-2px)}
+.choice:disabled{cursor:default}
+.choice img{width:72px;height:40px;border-radius:6px;object-fit:cover;flex:none}
+.choice kbd{margin-left:auto;color:var(--mute);font:700 12px Nunito,sans-serif;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.choice.ok{border-color:var(--radiant);background:rgba(61,220,132,.14);box-shadow:0 0 20px rgba(61,220,132,.35)}
+.choice.x{border-color:var(--dire);background:rgba(255,77,77,.14)}
+.row{display:flex;gap:10px;margin-top:12px}
+button.b{flex:1;font-weight:900;font-size:16px;padding:14px;border-radius:12px;border:0;cursor:pointer;min-height:50px;transition:transform .12s,filter .12s,box-shadow .12s}
+button.b:active{transform:scale(.98)}
+.go{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1c1204;box-shadow:0 6px 22px rgba(255,159,28,.3)}
+.go:hover{filter:brightness(1.08);box-shadow:0 8px 28px rgba(255,159,28,.45)}
+.skip{background:var(--glass2);border:1px solid var(--line)!important;color:var(--ink)}
+.skip:hover{background:rgba(255,255,255,.12)}
+.msg{min-height:60px;margin-top:18px;font-size:17px}
+.msg b{color:var(--gold)}
+.reveal{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:10px;text-align:left;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:12px 16px;animation:in .3s ease}
+.reveal img{width:110px;height:62px;border-radius:8px;border:2px solid var(--gold);object-fit:cover;flex:none;box-shadow:0 0 18px rgba(245,196,81,.35)}
+.reveal .nm{font-family:var(--head);font-weight:700;font-size:18px;line-height:1.2;color:var(--gold)}
+.reveal i{color:#d8d2c2}
+.reveal small{color:var(--mute)}
+.bad{color:var(--dire);font-weight:900}
+.good{color:var(--radiant);font-weight:900}
+
+/* Режим «Признаки» */
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;color:var(--mute);font-size:13px;margin:12px 0 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.twrap{overflow-x:auto;margin-top:16px;padding-bottom:4px}
+.tgrid{display:grid;grid-template-columns:50px repeat(7,minmax(60px,1fr));gap:4px;min-width:500px}
+.th{font:700 9px var(--head);letter-spacing:.3px;color:var(--mute);text-transform:uppercase;padding:4px 1px;display:grid;place-items:end center;text-align:center}
+.tc{border-radius:9px;padding:5px 3px;font-size:11.5px;font-weight:900;display:grid;place-items:center;text-align:center;min-height:54px;line-height:1.2;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);overflow-wrap:anywhere;
+  animation:flip .45s ease both;animation-delay:calc(var(--i)*110ms);border:1px solid rgba(255,255,255,.12)}
+.tc.hero{background:var(--glass);padding:3px;animation:none}
+.tc.hero img{width:44px;height:44px;border-radius:6px}
+.tc.g{background:linear-gradient(160deg,#35b56f,var(--cg))}
+.tc.y{background:linear-gradient(160deg,#d9ac3e,var(--cy));color:#1c1204;text-shadow:none}
+.tc.r{background:linear-gradient(160deg,#c95252,var(--cr))}
+/* Широкая стрелка на весь фон клетки: у загаданного героя больше (вверх) или меньше (вниз) */
+.tc{position:relative;overflow:hidden}
+.tc>span{position:relative;z-index:1}
+.tc.up::before,.tc.down::before{content:'';position:absolute;inset:4px 6px;opacity:.36;background:center/100% 100% no-repeat
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M50 0 100 48H72v52H28V48H0z' fill='%23000'/%3E%3C/svg%3E")}
+.tc.down::before{transform:rotate(180deg)}
+@keyframes flip{from{transform:perspective(400px) rotateX(90deg);opacity:0}}
+/* Узкий экран (телефон): короткие подписи, все 7 колонок без прокрутки */
+.short{display:none}
+@media (max-width:560px){
+  .tgrid{grid-template-columns:36px repeat(7,minmax(0,1fr));gap:3px;min-width:0}
+  .tc{font-size:10px;min-height:46px;padding:3px 1px;border-radius:7px;overflow-wrap:normal}
+  .tc.hero img{width:34px;height:34px}
+  .th{font-size:7.5px;letter-spacing:0;padding:3px 0}
+  .full{display:none}.short{display:inline}
+}
+
+/* Итоги */
+.score{font-family:var(--head);font-weight:800;font-size:64px;line-height:1;margin:14px 0 8px;background:linear-gradient(180deg,#fff6d6,var(--gold) 50%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 24px rgba(245,196,81,.4))}
+.score small{font-size:.35em;letter-spacing:1px}
+.rank{font-size:19px;font-weight:700}
+.newrec{display:inline-block;margin-top:12px;padding:6px 16px;border-radius:30px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1c1204;font:800 14px var(--head);letter-spacing:1px;animation:pop 1s ease infinite alternate}
+@keyframes pop{to{transform:scale(1.07)}}
+.oldrec{color:var(--mute)}
+#log{list-style:none;margin:22px 0;text-align:left;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:6px 0}
+#log:empty{display:none}
+#log li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid rgba(255,255,255,.05)}
+#log li:last-child{border:0}
+#log .who{display:flex;align-items:center;gap:10px;font-weight:700}
+#log .who small{color:var(--mute);font-weight:400}
+#log img{width:26px;height:26px;flex:none}
+#log li>span:last-child{white-space:nowrap;font-weight:900}
+/* Список героев (как на dota2.com/heroes) — панель поверх игры */
+#hpanel{position:fixed;inset:0;z-index:25;background:rgba(5,7,10,.86);backdrop-filter:blur(8px);overflow:auto;animation:in .2s ease}
+.hpin{max-width:1000px;margin:0 auto;padding:18px 18px 40px}
+.hptop{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;position:sticky;top:0}
+.hptitle{font:800 22px var(--head);text-transform:uppercase;letter-spacing:1px;color:var(--gold)}
+.hphint{color:var(--mute);font-size:14px;margin-left:8px}
+.hfilters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-bottom:18px}
+.hfilters input{max-width:260px;font-size:16px;padding:10px 14px}
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:3px}
+.chips button{border:0;background:none;cursor:pointer;padding:7px 12px;border-radius:9px;font-weight:900;font-size:13px;color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+.chips button.on{background:var(--glass2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.adot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none;box-shadow:0 0 8px currentColor}
+.hsec{margin:0 0 26px;text-align:left}
+.hsec h3{display:flex;align-items:center;gap:10px;font:800 15px var(--head);letter-spacing:2px;text-transform:uppercase;margin:0 0 12px}
+.hsec h3 small{color:var(--mute);font:700 13px Nunito,sans-serif;letter-spacing:0}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:7px}
+.htile{position:relative;border:0;padding:0;border-radius:10px;overflow:hidden;cursor:pointer;background:#111;aspect-ratio:16/9;box-shadow:0 0 0 1px var(--line);transition:transform .15s,box-shadow .15s}
+.htile img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.85) brightness(.9);transition:filter .15s,transform .25s}
+.htile span{position:absolute;left:0;right:0;bottom:0;padding:12px 5px 3px;font:700 9.5px var(--head);text-transform:uppercase;letter-spacing:.2px;text-align:left;line-height:1.15;
+  background:linear-gradient(transparent,rgba(0,0,0,.9));color:#e9e4d8;transition:color .15s}
+.htile:hover,.htile:focus-visible{transform:scale(1.06);z-index:2;box-shadow:0 0 0 2px var(--c),0 10px 30px rgba(0,0,0,.6);outline:none}
+.htile:hover img,.htile:focus-visible img{filter:none;transform:scale(1.05)}
+.htile:hover span,.htile:focus-visible span{color:var(--c)}
+.hempty{color:var(--mute);padding:30px}
+/* Карточка героя */
+#hdlg{position:fixed;inset:0;z-index:30;background:rgba(3,5,8,.78);backdrop-filter:blur(6px);display:grid;place-items:center;padding:18px;animation:in .2s ease}
+.hcard{position:relative;width:100%;max-width:720px;max-height:calc(100vh - 36px);overflow:auto;background:linear-gradient(160deg,#151a21,#0c0f13);border:1px solid var(--line);border-radius:18px;padding:22px;text-align:left;
+  box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent)}
+.hcard .x{position:absolute;right:12px;top:12px}
+.hhead{display:flex;gap:18px;align-items:flex-start}
+.hhead img{width:142px;height:188px;object-fit:cover;border-radius:12px;flex:none;box-shadow:0 0 0 2px var(--c),0 10px 30px color-mix(in srgb,var(--c) 30%,transparent)}
+.hhead h2{font:800 26px var(--head);text-transform:uppercase;margin:4px 0 8px;letter-spacing:.5px}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{background:var(--glass2);border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:13px;font-weight:700}
+.badge b{color:var(--mute);font-weight:700;margin-right:4px}
+.hcard h4{font:800 12px var(--head);letter-spacing:2px;color:var(--mute);text-transform:uppercase;margin:20px 0 8px}
+.plist{display:grid;gap:6px}
+.pitem{display:flex;align-items:center;gap:10px;background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.pbtn{width:34px;height:34px;border-radius:50%;border:0;flex:none;cursor:pointer;display:grid;place-items:center;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1c1204;font-size:13px}
+.pbtn.on{animation:pulse2 1s infinite}
+@keyframes pulse2{50%{box-shadow:0 0 0 6px rgba(245,196,81,.25)}}
+.pitem .ult{font:800 10px var(--head);color:#c77dff;border:1px solid #c77dff66;border-radius:6px;padding:1px 6px;margin-left:auto}
+.pitem i{color:#d8d2c2}
+.pitem small{color:var(--mute)}
+@media (max-width:560px){.hhead{flex-direction:column;align-items:center;text-align:center}.badges{justify-content:center}}
+.foot{margin-top:34px;color:#6f7780;font-size:13px}
+.foot a{color:#8a929b}
+@media (max-width:480px){.choices{grid-template-columns:1fr}.rules{grid-template-columns:1fr}}
+/* Телефон: без «залипающих» эффектов наведения и без подсказок про клавиши */
+body{-webkit-tap-highlight-color:transparent}
+@media (hover:none){
+  .card:hover,.choice:hover:not(:disabled),.play:hover{transform:none}
+  .htile:hover{transform:none;box-shadow:0 0 0 1px var(--line)}
+  .htile:hover img{filter:saturate(.85) brightness(.9);transform:none}
+  .choice kbd{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#fx{display:none}}
+</style>
+</head>
+<body>
+<div id="fx"></div><div id="flash"></div><div id="confetti"></div>
+<div class="wrap">
+  <div class="top">
+    <button class="iconbtn" id="back" hidden>← Меню</button><span class="spacer"></span>
+    <span style="display:flex;gap:8px"><button class="iconbtn" id="openHeroesTop" title="Список героев">📖 Герои</button>
+    <button class="iconbtn" id="mute" title="Громкость" aria-expanded="false" aria-controls="mixer">🔊</button></span>
+    <div id="mixer" hidden role="dialog" aria-label="Громкость">
+      <div class="mxtitle">Громкость</div>
+      <label class="mxrow"><span>Общая</span><input type="range" id="v_master" min="0" max="100" step="1"><b id="v_master_n"></b></label>
+      <label class="mxrow"><span>Герои<small>звуки и реплики</small></span><input type="range" id="v_heroes" min="0" max="100" step="1"><b id="v_heroes_n"></b></label>
+      <label class="mxrow"><span>Интерфейс<small>щелчки и эффекты</small></span><input type="range" id="v_ui" min="0" max="100" step="1"><b id="v_ui_n"></b></label>
+      <button class="mxmute" id="vmute">🔇 Без звука</button>
+    </div>
+  </div>
+  <h1>Угадай героя<span id="sub">по звуку</span></h1>
+  <div class="meta" id="meta"></div>
+
+  <!-- Меню -->
+  <div class="screen" id="menu">
+    <div class="group"><h2>Что угадываем</h2><div class="cards srcs" id="srcCards"></div>
+      <div id="qlangBox" hidden><span class="seglabel">Язык цитат:</span><span class="seg" id="qlang"><button data-l="ru">Русский</button><button data-l="en">English</button></span></div>
+    </div>
+    <div class="group" id="rulesGroup"><h2>Правила</h2><div class="cards rules" id="ruleCards"></div></div>
+    <div class="group"><h2>Отдельный режим</h2><div class="cards" id="traitCard"></div></div>
+    <div class="info" id="info"></div>
+    <div class="row">
+      <button class="b skip" id="openHeroes" style="flex:0 0 34%">📖 Герои</button>
+      <button class="b go" id="start">Играть</button>
+    </div>
+  </div>
+
+
+  <!-- Раунд -->
+  <div class="screen" id="game">
+    <div class="stage">
+      <button class="play" id="play" aria-label="Проиграть звук"><svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z"/></svg></button>
+      <div class="quote" id="quote" hidden></div>
+    </div>
+    <div class="tries" id="tries"></div>
+    <div id="typeBox">
+      <div class="field">
+        <input id="inp" placeholder="Имя героя: шейкер, пудж, сф..." autocomplete="off" spellcheck="false">
+        <div class="sug" id="sug"></div>
+      </div>
+      <div class="row">
+        <button class="b skip" id="skip">Сдаюсь</button>
+        <button class="b go" id="go">Ответить</button>
+      </div>
+    </div>
+    <div id="choiceBox" hidden>
+      <div class="choices" id="choices"></div>
+      <div class="row"><button class="b go" id="next" hidden>Дальше</button></div>
+    </div>
+    <div class="legend" id="legend" hidden><span><i style="background:var(--cg)"></i>совпало</span><span><i style="background:var(--cy)"></i>частично</span><span><i style="background:var(--cr)"></i>нет</span><span>⬆ ⬇ — загаданный новее / старше, сложнее / проще</span></div>
+    <div class="msg" id="msg"></div>
+    <div class="twrap" id="twrap" hidden><div class="tgrid" id="tgrid"></div></div>
+  </div>
+
+  <!-- Итоги -->
+  <div class="screen" id="end">
+    <div class="score" id="final">0</div>
+    <div class="rank" id="rank"></div>
+    <div id="recNote"></div>
+    <ul id="log"></ul>
+    <div class="row">
+      <button class="b skip" id="toMenu">В меню</button>
+      <button class="b go" id="again">Ещё раз</button>
+    </div>
+  </div>
+
+  <div class="foot" id="foot">Звуки, озвучка, иконки и переводы фраз: файлы Dota 2. Тексты реплик и даты выхода: <a href="https://dota2.fandom.com/" target="_blank" rel="noopener">Dota 2 Wiki</a>. Dota 2 © Valve. Фанатский проект.</div>
+</div>
+
+<!-- Список героев: панель поверх любого экрана, в том числе во время игры -->
+<div id="hpanel" hidden>
+  <div class="hpin">
+    <div class="hptop">
+      <div><b class="hptitle">Герои</b> <span class="hphint" id="hphint"></span></div>
+      <button class="iconbtn" id="hclose" title="Закрыть (Esc)">✕</button>
+    </div>
+    <div class="hfilters">
+      <input id="hsearch" placeholder="Поиск: пудж, Invoker..." autocomplete="off" spellcheck="false">
+      <span class="chips" id="hattr"></span>
+      <span class="chips" id="hcx"></span>
+    </div>
+    <div id="hlist"></div>
+  </div>
+</div>
+<div id="hdlg" hidden></div>
+<script src="data/data.js"></script>
+<script>
+{
+const ALL=window.QUIZ_DATA?.heroes??[];
+const MAX_SOUND=8; // секунд: длинные звуки (Rot и т. п.) обрезаем
+const $=id=>document.getElementById(id);
+const norm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[\s\-'’._]/g,'');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const keys=h=>[h.name,h.id,...h.aliases];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const byId=new Map(ALL.map(h=>[h.id,h]));
+// Сенсорный экран (телефон): не открываем клавиатуру сами и не пишем про клавиши
+const TOUCH=matchMedia('(hover: none)').matches;
+const focusInput=el=>{if(!TOUCH)el.focus()};
+
+// ---------- Хранилище: рекорды, последний выбор, звук, история (в браузере может быть недоступно — не страшно)
+const store={get(k,d){try{const v=localStorage.getItem('quiz.'+k);return v?JSON.parse(v):d}catch{return d}},
+             set(k,v){try{localStorage.setItem('quiz.'+k,JSON.stringify(v))}catch{}}};
+
+// ---------- История показов: чтобы между партиями герои, звуки и цитаты не повторялись
+// t — счётчик показов; h[ключ героя] и i[ключ вопроса] — когда показывали последний раз
+const hist=store.get('hist',{t:0,h:{},i:{}});
+const seenAt=(map,k)=>map[k]||0;
+function leastSeen(list,keyOf){ // давно не виденные — первыми, при равенстве — случайно
+  return shuffle(list.slice()).sort((a,b)=>seenAt(hist.h,keyOf(a))-seenAt(hist.h,keyOf(b)));
+}
+function pickItem(srcKey,hero,items){
+  const k=it=>`${srcKey}:${hero.id}:${it.audio||it.text}`;
+  const min=Math.min(...items.map(it=>seenAt(hist.i,k(it))));
+  const fresh=items.filter(it=>seenAt(hist.i,k(it))===min);
+  return fresh[Math.floor(Math.random()*fresh.length)];
+}
+function markSeen(srcKey,hero,item){
+  hist.t++;hist.h[`${srcKey}:${hero.id}`]=hist.t;
+  if(item)hist.i[`${srcKey}:${hero.id}:${item.audio||item.text}`]=hist.t;
+  // Чистим самые старые записи, чтобы хранилище не разрасталось
+  const ik=Object.keys(hist.i);if(ik.length>8000){ik.sort((a,b)=>hist.i[a]-hist.i[b]).slice(0,2000).forEach(k=>delete hist.i[k])}
+  store.set('hist',hist);
+}
+
+// ---------- Звуки интерфейса: синтез через Web Audio, без файлов
+// ---------- Громкость (микшер): общая × герои / интерфейс, плюс «без звука»
+const VOL=Object.assign({master:.8,heroes:1,ui:.7,muted:false},store.get('vol',{}));
+if(!store.get('vol',null)&&store.get('sfx',true)===false)VOL.ui=0; // раньше звуки интерфейса были выключены кнопкой
+const volUi=()=>VOL.muted?0:VOL.master*VOL.ui;
+const volHeroes=()=>VOL.muted?0:VOL.master*VOL.heroes;
+
+const SFX={
+  ctx:null,
+  init(){if(!this.ctx){try{this.ctx=new AudioContext()}catch{}}if(this.ctx?.state==='suspended')this.ctx.resume()},
+  tone(freq,{t=0,dur=.12,type='sine',vol=.16,slide=0,attack=.005}={}){
+    const k=volUi();if(!k||!this.ctx)return;const c=this.ctx,now=c.currentTime+t;
+    const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(freq,now);
+    if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),now+dur);
+    g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(vol*k,now+attack);g.gain.exponentialRampToValueAtTime(.0001,now+dur);
+    o.connect(g).connect(c.destination);o.start(now);o.stop(now+dur+.02);
+  },
+  noise({t=0,dur=.06,vol=.08,from=2000,to=6000}={}){
+    const k=volUi();if(!k||!this.ctx)return;vol*=k;const c=this.ctx,now=c.currentTime+t;
+    const b=c.createBuffer(1,Math.ceil(c.sampleRate*dur),c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.Q.value=1.2;
+    f.frequency.setValueAtTime(from,now);f.frequency.exponentialRampToValueAtTime(to,now+dur);
+    g.gain.setValueAtTime(vol,now);g.gain.exponentialRampToValueAtTime(.0001,now+dur);s.connect(f).connect(g).connect(c.destination);s.start(now);
+  },
+  key(){this.tone(1500+Math.random()*500,{dur:.035,type:'triangle',vol:.06})},
+  back(){this.tone(700,{dur:.05,type:'triangle',vol:.06,slide:-250})},
+  click(){this.tone(520,{dur:.08,type:'triangle',vol:.12,slide:260})},
+  select(){this.tone(660,{dur:.07,vol:.1});this.tone(990,{t:.05,dur:.09,vol:.08})},
+  start(){this.noise({dur:.35,vol:.12,from:300,to:5000});this.tone(392,{t:.05,dur:.25,type:'triangle',vol:.08,slide:400})},
+  ok(){[523,659,784,1047].forEach((f,i)=>this.tone(f,{t:i*.07,dur:.22,type:'triangle',vol:.14}))},
+  bad(){this.tone(196,{dur:.32,type:'sawtooth',vol:.07,slide:-90});this.tone(147,{t:.04,dur:.3,type:'square',vol:.04,slide:-60})},
+  unknown(){this.tone(330,{dur:.08,type:'square',vol:.05});this.tone(330,{t:.11,dur:.08,type:'square',vol:.05})},
+  flip(n){for(let i=0;i<n;i++)this.tone(880+i*70,{t:i*.11,dur:.06,type:'triangle',vol:.07})},
+  over(){[392,330,262,196].forEach((f,i)=>this.tone(f,{t:i*.13,dur:.3,type:'triangle',vol:.11}))},
+  record(){[523,659,784,1047,784,1047].forEach((f,i)=>this.tone(f,{t:i*.1,dur:.3,type:'triangle',vol:.13}));this.tone(1568,{t:.62,dur:.6,vol:.08})},
+};
+// Значок кнопки — по общей громкости
+const drawMute=()=>{
+  const m=VOL.muted?0:VOL.master;
+  $('mute').textContent=m===0?'🔇':m<.34?'🔈':m<.67?'🔉':'🔊';
+  for(const k of ['master','heroes','ui']){$('v_'+k).value=Math.round(VOL[k]*100);$('v_'+k+'_n').textContent=Math.round(VOL[k]*100)+'%'}
+  $('vmute').textContent=VOL.muted?'🔊 Включить звук':'🔇 Без звука';$('vmute').classList.toggle('on',VOL.muted);
+  $('mixer').classList.toggle('muted',VOL.muted);
+};
+function applyVolume(){audio.volume=volHeroes();store.set('vol',VOL);drawMute()}
+let previewTimer=null;
+function previewHeroSound(){ // пример звука героя — только вне раунда, чтобы не сбить игру
+  if(G&&$('game').classList.contains('on'))return;
+  const h=ALL[Math.floor(Math.random()*ALL.length)],a=h?.abilities?.[0];if(!a)return;
+  curBtn?.classList.remove('on');curBtn=null;audio.pause();audio.src=a.file;audio.currentTime=0;audio.play().catch(()=>{});
+  clearTimeout(previewTimer);previewTimer=setTimeout(()=>{if(audio.getAttribute('src')===a.file)audio.pause()},2500);
+}
+const toggleMixer=show=>{$('mixer').hidden=!show;$('mute').setAttribute('aria-expanded',show)};
+$('mute').addEventListener('click',()=>{SFX.init();SFX.select();toggleMixer($('mixer').hidden)});
+for(const k of ['master','heroes','ui']){
+  $('v_'+k).addEventListener('input',e=>{VOL[k]=e.target.value/100;if(VOL.muted&&VOL[k]>0)VOL.muted=false;applyVolume()});
+  $('v_'+k).addEventListener('change',()=>{if(k==='heroes')previewHeroSound();else SFX.ok()});
+}
+$('vmute').addEventListener('click',()=>{VOL.muted=!VOL.muted;applyVolume();SFX.select()});
+document.addEventListener('pointerdown',e=>{if(!$('mixer').hidden&&!e.target.closest('#mixer,#mute'))toggleMixer(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('mixer').hidden){e.stopImmediatePropagation();toggleMixer(false);$('mute').focus()}},{capture:true});
+document.addEventListener('pointerdown',()=>SFX.init(),{capture:true});
+document.addEventListener('keydown',()=>SFX.init(),{capture:true});
+
+// ---------- Визуальные эффекты
+(()=>{const fx=$('fx'),cols=['#f5c451','#3ddc84','#ff4d4d','#ff9f1c'];let s='';
+  for(let i=0;i<26;i++)s+=`<span class="spark" style="left:${Math.random()*100}%;background:${cols[i%4]};box-shadow:0 0 8px ${cols[i%4]};--dx:${(Math.random()*120-60)|0}px;animation-duration:${9+Math.random()*10}s;animation-delay:${-Math.random()*18}s"></span>`;
+  fx.innerHTML=s})();
+function flash(kind){const f=$('flash');f.className=kind;setTimeout(()=>f.className='',380)}
+function confetti(n=60){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const box=$('confetti'),cols=['#f5c451','#ff9f1c','#3ddc84','#ff4d4d','#6aa8ff','#c77dff'],cx=innerWidth/2,cy=innerHeight*.38;let s='';
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,d=140+Math.random()*320;
+    s+=`<i class="cf" style="left:${cx}px;top:${cy}px;background:${cols[i%cols.length]};--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d+180}px;--r:${(Math.random()*720)|0}deg"></i>`}
+  box.innerHTML=s;setTimeout(()=>box.innerHTML='',1200);
+}
+function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+
+// ---------- Что угадываем
+let cfg=store.get('last',{src:'ability',rule:'classic',qlang:'ru'});
+const SOURCES={
+  ability:{label:'Способности',desc:'Звук любой способности',title:'по звуку',ico:'✨',color:'#ff8c42',
+    items:h=>h.abilities.map(a=>({audio:a.file,info:esc(a.name)+(a.ult?' · ульт':'')}))},
+  ult:{label:'Ульты',desc:'Только ультимейты',title:'по ульту',ico:'💥',color:'#c77dff',
+    items:h=>h.abilities.filter(a=>a.ult).map(a=>({audio:a.file,info:esc(a.name)}))},
+  voice:{label:'Реплики',desc:'Голос героя, где есть — на русском',title:'по реплике',ico:'🗣️',color:'#3ddcb4',
+    items:h=>h.voice.lines.map(l=>({audio:l.file,info:`<i>«${esc(l.text)}»</i>`+(h.voice.lang==='en'?'<br><small>голос на английском'+(l.textLang==='ru'?', перевод из игры':'')+'</small>':'')}))},
+  quote:{label:'Цитаты',desc:'Фраза героя текстом, без звука',title:'по цитате',ico:'📜',color:'#6aa8ff',
+    items:h=>(h.quotes?.[cfg.qlang==='en'?'en':'ru']??[]).map(t=>({text:t,info:''}))},
+};
+const TRAITS={label:'Признаки',desc:'Как в Dotadle: называй героев и по цветным подсказкам вычисляй загаданного',title:'по признакам',ico:'🧩',color:'#3ddc84'};
+// ---------- Правила
+const RULES={
+  classic:{label:'Классика',desc:'10 раундов, 3 попытки, очки 3/2/1',ico:'⚔️',color:'#f5c451',rounds:10,tries:3},
+  similar:{label:'Похожие',desc:'10 раундов, 4 похожих героя на выбор',ico:'🎭',color:'#c77dff',rounds:10,choices:true},
+  endless:{label:'До ошибки',desc:'Бесконечно, одна ошибка — конец',ico:'🔥',color:'#ff4d4d',tries:1,endless:true},
+};
+const maxScore=rule=>rule.rounds?(rule.choices?rule.rounds:rule.rounds*rule.tries):null;
+if(!SOURCES[cfg.src]&&cfg.src!=='traits')cfg.src='ability';if(!RULES[cfg.rule])cfg.rule='classic';if(cfg.qlang!=='en')cfg.qlang='ru';
+const srcKey=src=>src==='quote'?'quote-'+cfg.qlang:src; // цитаты RU и EN — разные рекорды и история
+let records=store.get('records',{});
+
+// ---------- Плеер
+let G=null;
+const audio=new Audio();audio.preload='auto'; // один плеер на всю игру: браузер ограничивает их число
+let curBtn=null; // кнопка ▶ в карточке героя, которая сейчас играет
+audio.onplay=()=>{$('play').classList.add('on');curBtn?.classList.add('on')};
+audio.onended=audio.onpause=()=>{$('play').classList.remove('on');curBtn?.classList.remove('on')};
+audio.ontimeupdate=()=>{if(audio.currentTime>MAX_SOUND)audio.pause()};
+audio.onerror=()=>{if(G&&audio.getAttribute('src'))say('<span class="bad">Звук не загрузился.</span> Нажми «Сдаюсь» или «Дальше».')};
+const playSound=()=>{audio.currentTime=0;audio.play().catch(()=>say('<span class="bad">Не получилось включить звук. Нажми на кнопку.</span>'))};
+
+function setAccent(c){document.documentElement.style.setProperty('--accent',c)}
+function show(id){
+  for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);
+  $('back').hidden=id==='menu';
+  $('foot').hidden=id==='game';
+}
+const say=h=>{$('msg').innerHTML=h};
+
+// ---------- Меню
+function drawMenu(){
+  const isT=cfg.src==='traits',src=isT?TRAITS:SOURCES[cfg.src];setAccent(src.color);
+  $('sub').textContent=src.title;$('meta').textContent='Выбери режим';
+  const card=(kind,k,o,on,rec)=>`<button class="card${on?' sel':''}" style="--c:${o.color}" data-${kind}="${k}" aria-pressed="${on}"><span class="ico">${o.ico}</span><b>${o.label}</b><small>${o.desc}</small>${rec!==undefined?`<span class="rec">${rec}</span>`:''}</button>`;
+  $('srcCards').innerHTML=Object.entries(SOURCES).map(([k,o])=>card('src',k,o,k===cfg.src)).join('');
+  $('ruleCards').innerHTML=Object.entries(RULES).map(([k,o])=>card('rule',k,o,k===cfg.rule,isT?'':recText(srcKey(cfg.src),k))).join('');
+  const tr=records['traits'];
+  $('traitCard').innerHTML=`<button class="card wide${isT?' sel':''}" style="--c:${TRAITS.color}" data-src="traits" aria-pressed="${isT}"><span class="ico">${TRAITS.ico}</span><span><b>${TRAITS.label}<span class="new">NEW</span></b><small>${TRAITS.desc}</small></span><span class="rec">${tr?'🏆 '+tr.score+' '+plural(tr.score,'попытка','попытки','попыток'):''}</span></button>`;
+  $('rulesGroup').hidden=isT;
+  $('qlangBox').hidden=cfg.src!=='quote';
+  for(const b of $('qlang').children)b.classList.toggle('on',b.dataset.l===cfg.qlang);
+  $('info').innerHTML=`Героев в этом режиме: <b>${poolFor(cfg.src).length}</b>`;
+  show('menu');
+}
+function plural(n,a,b,c){const m=n%100,l=n%10;return m>10&&m<20?c:l===1?a:l>=2&&l<=4?b:c}
+function recText(sk,rule){const r=records[`${sk}:${rule}`];if(!r)return '';const m=maxScore(RULES[rule]);return '🏆 '+r.score+(m?' / '+m:'')}
+function poolFor(src){return src==='traits'?ALL.filter(h=>h.traits?.year&&h.traits?.race&&h.traits?.positions?.length):ALL.filter(h=>SOURCES[src].items(h).length)}
+function pickSrc(e){const c=e.target.closest('[data-src]');if(c){SFX.select();cfg.src=c.dataset.src;store.set('last',cfg);drawMenu()}}
+$('srcCards').addEventListener('click',pickSrc);
+$('traitCard').addEventListener('click',pickSrc);
+$('ruleCards').addEventListener('click',e=>{const c=e.target.closest('[data-rule]');if(c){SFX.select();cfg.rule=c.dataset.rule;store.set('last',cfg);drawMenu()}});
+$('qlang').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){SFX.select();cfg.qlang=b.dataset.l;store.set('last',cfg);drawMenu()}});
+
+// ---------- Партия
+function start(){
+  const pool=poolFor(cfg.src);
+  if(!pool.length){$('info').innerHTML='<span class="bad">Нет данных. Запусти <b>npm run collect</b> в папке игры.</span>';return}
+  SFX.start();
+  if(cfg.src==='traits'){startTraits(pool);return}
+  const sk=srcKey(cfg.src);
+  // Колода: сначала герои, которых давно не было в этом режиме
+  G={mode:'quiz',sk,src:SOURCES[cfg.src],rule:RULES[cfg.rule],pool,deck:leastSeen(pool,h=>`${sk}:${h.id}`),r:0,score:0,log:[],sel:-1};
+  setAccent(G.src.color);$('sub').textContent=G.src.title;
+  const quoteMode=!!G.src.items(pool[0])[0].text;
+  $('play').hidden=quoteMode;$('quote').hidden=!quoteMode;
+  $('typeBox').hidden=!!G.rule.choices;$('choiceBox').hidden=!G.rule.choices;
+  $('legend').hidden=true;$('twrap').hidden=true;$('go').textContent='Ответить';$('skip').textContent='Сдаюсь';
+  show('game');round();
+}
+function nextHero(){
+  // Для «до ошибки»: когда колода кончилась — заново, снова начиная с давно не виденных
+  if(!G.deck.length){G.deck=leastSeen(G.pool,h=>`${G.sk}:${h.id}`);if(G.q&&G.deck[0]===G.q.hero&&G.deck.length>1)G.deck.push(G.deck.shift())}
+  return G.deck.shift();
+}
+function round(){
+  const hero=nextHero(),item=pickItem(G.sk,hero,G.src.items(hero));
+  G.q={hero,item};G.tries=0;G.done=false;markSeen(G.sk,hero,item);
+  meta();drawTries();hideSug();
+  if(item.text){$('quote').textContent='«'+item.text+'»';audio.pause();audio.removeAttribute('src')}
+  else{audio.pause();audio.src=item.audio;audio.load();setTimeout(()=>{if(G&&!G.done&&audio.getAttribute('src'))playSound()},250)}
+  if(G.rule.choices){drawChoices();say(item.text?'Кто это сказал?':TOUCH?'Слушай и выбирай.':'Слушай и выбирай. Цифры 1–4 тоже работают.')}
+  else{
+    $('inp').value='';$('inp').disabled=false;$('go').textContent='Ответить';$('skip').style.display='';focusInput($('inp'));
+    say(item.text?'Кто это сказал?':'Звук можно включать сколько угодно раз.');
+  }
+}
+function meta(){
+  if(G.mode==='traits'){$('meta').innerHTML=`Попыток: <b>${G.guesses.length}</b>`;return}
+  const r=G.rule;
+  $('meta').innerHTML=r.endless?`Серия: <b>${G.score}</b>`:`Раунд ${Math.min(G.r+1,r.rounds)}/${r.rounds} · Очки: <b>${G.score}</b>`;
+}
+function drawTries(ok){
+  const n=G.mode==='traits'||G.rule.choices?0:G.rule.tries;let s='';
+  for(let i=0;i<n;i++){let c='';if(i<G.tries)c='x';if(ok&&i===G.tries)c='ok';s+=`<div class="try ${c}"></div>`}
+  $('tries').innerHTML=s;
+}
+function find(v){const n=norm(v);if(!n)return null;return ALL.find(h=>keys(h).some(a=>norm(a)===n))||null}
+
+// Ввод имени
+function answer(){
+  if(G.done){advance();return}
+  const v=$('inp').value.trim();if(!v)return;hideSug();
+  const g=find(v);
+  if(!g){SFX.unknown();shake($('inp'));say('<span class="bad">Не знаю такого героя.</span> Попробуй по-другому, попытка не потрачена.');return}
+  if(G.mode==='traits'){guessTraits(g);return}
+  const h=G.q.hero;
+  if(g===h){const pts=G.rule.endless?1:G.rule.tries-G.tries;drawTries(true);finish(true,pts);return}
+  G.tries++;drawTries();
+  if(G.tries>=G.rule.tries){finish(false,0);return}
+  SFX.bad();flash('bad');shake($('inp'));
+  say(`<span class="bad">Нет, это не ${esc(g.name)}.</span> Осталось попыток: ${G.rule.tries-G.tries}.`);$('inp').value='';$('inp').focus();
+}
+
+// Варианты ответа: похожие по мнению самой игры (SimilarHeroes) + те, кто считает похожим этого героя
+function drawChoices(){
+  const h=G.q.hero;
+  const near=new Set([...h.similar,...ALL.filter(x=>x.similar.includes(h.id)).map(x=>x.id)]);
+  const others=shuffle([...near].map(id=>byId.get(id)).filter(x=>x&&x!==h)).slice(0,3);
+  const rest=shuffle(ALL.filter(x=>x!==h&&!others.includes(x)));
+  while(others.length<3)others.push(rest.pop());
+  G.opts=shuffle([h,...others]);
+  $('choices').innerHTML=G.opts.map((o,i)=>`<button class="choice" data-i="${i}">${o.icon?`<img src="${o.icon}" alt="">`:''}<span>${esc(o.name)}</span><kbd>${i+1}</kbd></button>`).join('');
+  $('next').hidden=true;
+}
+function choose(i){
+  if(G.done||!G.opts[i])return;
+  const g=G.opts[i],ok=g===G.q.hero;
+  const btns=[...$('choices').children];
+  btns.forEach((b,j)=>{b.disabled=true;if(G.opts[j]===G.q.hero)b.classList.add('ok')});
+  if(!ok){btns[i].classList.add('x');shake(btns[i])}
+  finish(ok,ok?1:0);
+}
+$('choices').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)choose(+b.dataset.i)});
+
+function finish(ok,pts){
+  G.done=true;G.score+=pts;const {hero:h,item}=G.q;G.log.push({h,item,pts,ok});
+  const over=(G.rule.endless&&!ok)||(G.rule.rounds&&G.r+1>=G.rule.rounds);
+  if(ok){SFX.ok();flash('ok');confetti(36)}else{SFX.bad();flash('bad')}
+  say((ok?`<span class="good">Верно! +${pts}</span>`:`<span class="bad">${G.rule.endless?'Ошибка — серия окончена.':'Мимо.'}</span>`)
+    +`<div class="reveal">${h.icon?`<img src="${h.icon}" alt="">`:''}<div><div class="nm">${esc(h.name)}</div>${item.info?item.info:''}</div></div>`);
+  meta();
+  const label=over?'Итоги':'Дальше';
+  if(G.rule.choices){$('next').hidden=false;$('next').textContent=label;$('next').focus()}
+  else{$('inp').disabled=true;$('skip').style.display='none';$('go').textContent=label;$('go').focus()}
+}
+function advance(){
+  if(!G||!G.done)return;
+  SFX.click();
+  if(G.mode==='traits'){end();return}
+  G.r++;
+  if((G.rule.endless&&!G.log[G.log.length-1].ok)||(G.rule.rounds&&G.r>=G.rule.rounds)){end();return}
+  round();
+}
+function giveUp(){
+  if(G.done)return;
+  if(G.mode==='traits'){traitsOver(false);return}
+  G.tries=G.rule.tries;drawTries();finish(false,0);
+}
+
+// ---------- Режим «Признаки» (как в Dotadle)
+const TCOLS=[['gender','Пол'],['race','Раса'],['attr','Атрибут'],['attack','Атака'],['positions','Позиции'],['complexity','Сложность'],['year','Год']];
+// Короткие подписи для телефона
+const SHORT={'Мужской':'Муж.','Женский':'Жен.','Группа':'Груп.','Сила':'Сила','Ловкость':'Ловк.','Интеллект':'Инт.','Универсал':'Унив.','Ближний':'Ближ.','Дальний':'Дальн.',
+  'Керри':'Кер','Мидер':'Мид','Хардлейн':'Хард','Саппорт':'Сап','Хард саппорт':'Х.сап','Морской народ':'Морск.','Человек':'Чел.','Божество':'Бож.','Существо':'Сущ.','Насекомое':'Насек.'};
+const THSHORT={'Атрибут':'Атр.','Позиции':'Поз.','Сложность':'Слож.'};
+const fmtShort=(k,v)=>k==='positions'?v.map(p=>SHORT[p]||p).join(' '):k==='complexity'?'★'.repeat(v):String(SHORT[v]??v??'—');
+const both=(full,short)=>full===short?esc(full):`<span class="full">${esc(full)}</span><span class="short">${esc(short)}</span>`;
+function startTraits(pool){
+  const target=leastSeen(pool,h=>`traits:${h.id}`)[0];markSeen('traits',target,null);
+  G={mode:'traits',target,guesses:[],done:false,sel:-1,log:[]};
+  setAccent(TRAITS.color);$('sub').textContent=TRAITS.title;
+  $('play').hidden=true;$('quote').hidden=true;$('choiceBox').hidden=true;$('typeBox').hidden=false;
+  $('legend').hidden=false;$('twrap').hidden=false;
+  $('tgrid').innerHTML='<div class="th">Герой</div>'+TCOLS.map(([,t])=>`<div class="th">${both(t,THSHORT[t]||t)}</div>`).join('');
+  $('inp').value='';$('inp').disabled=false;$('go').textContent='Проверить';$('skip').textContent='Сдаюсь';$('skip').style.display='';
+  drawTries();meta();show('game');focusInput($('inp'));
+  say('Назови любого героя — клетки подскажут, насколько он похож на загаданного.');
+}
+const fmt=(k,v)=>k==='positions'?v.join(', '):k==='complexity'?'★'.repeat(v):String(v??'—');
+function cell(k,gv,tv){
+  if(k==='positions'){ // все совпали — зелёный, часть — жёлтый, ни одной — красный
+    const both=gv.filter(r=>tv.includes(r)).length;
+    return both===gv.length&&both===tv.length?'g':both?'y':'r';
+  }
+  return gv===tv?'g':'r';
+}
+function guessTraits(g){
+  if(G.guesses.includes(g)){SFX.unknown();shake($('inp'));say(`<span class="bad">${esc(g.name)} уже был.</span> Назови другого героя.`);$('inp').value='';return}
+  G.guesses.push(g);G.log.push({h:g,ok:g===G.target});meta();
+  const t=G.target.traits,gt=g.traits;
+  let row=`<div class="tc hero" title="${esc(g.name)}">${g.mini?`<img src="${g.icon||g.mini}" alt="${esc(g.name)}" style="object-fit:cover">`:esc(g.name)}</div>`;
+  TCOLS.forEach(([k],i)=>{
+    const c=cell(k,gt[k],t[k]);
+    // Год и сложность: широкая стрелка — у загаданного больше (вверх) или меньше (вниз)
+    let dir='',tip='';
+    if((k==='year'||k==='complexity')&&c==='r'&&t[k]!=null&&gt[k]!=null){
+      const up=t[k]>gt[k];dir=up?' up':' down';
+      tip=k==='year'?(up?'Загаданный герой вышел позже':'Загаданный герой вышел раньше'):(up?'Загаданный герой сложнее':'Загаданный герой проще');
+    }
+    row+=`<div class="tc ${c}${dir}" style="--i:${i}"${tip?` title="${tip}"`:''}><span>${both(fmt(k,gt[k]),fmtShort(k,gt[k]))}</span></div>`;
+  });
+  // Новая догадка — сразу под заголовком таблицы
+  $('tgrid').children[TCOLS.length].insertAdjacentHTML('afterend',row);
+  SFX.flip(TCOLS.length);$('inp').value='';
+  if(g===G.target){setTimeout(()=>traitsOver(true),TCOLS.length*110+250);return}
+  const greens=TCOLS.filter(([k])=>cell(k,gt[k],t[k])==='g').length;
+  say(`Не ${esc(g.name)}. Совпало признаков: <b>${greens} из ${TCOLS.length}</b>.`);$('inp').focus();
+}
+function traitsOver(ok){
+  G.done=true;G.won=ok;const h=G.target;
+  $('inp').disabled=true;$('skip').style.display='none';$('go').textContent='Итоги';$('go').focus();
+  if(ok){SFX.ok();flash('ok');confetti(70)}else{SFX.bad();flash('bad')}
+  const n=G.guesses.length;
+  say((ok?`<span class="good">Угадал за ${n} ${plural(n,'попытку','попытки','попыток')}!</span>`:'<span class="bad">Сдался.</span>')
+    +`<div class="reveal">${h.icon?`<img src="${h.icon}" alt="">`:''}<div><div class="nm">${esc(h.name)}</div><small>${esc(h.traits.race)} · ${esc(h.traits.attr)} · ${h.traits.year}</small></div></div>`);
+}
+
+function end(){
+  audio.pause();
+  if(G.mode==='traits'){endTraits();return}
+  const key=`${G.sk}:${cfg.rule}`,prev=records[key],m=maxScore(G.rule);
+  const isRec=G.score>0&&(!prev||G.score>prev.score);
+  if(isRec){records[key]={score:G.score,date:new Date().toISOString().slice(0,10)};store.set('records',records)}
+  $('final').textContent=G.score+(m?' / '+m:'');
+  $('rank').textContent=comment();
+  $('recNote').innerHTML=isRec?'<span class="newrec">🏆 НОВЫЙ РЕКОРД!</span>':prev?`<span class="oldrec">Рекорд: ${prev.score}${m?' / '+m:''}</span>`:'';
+  $('log').innerHTML=G.log.map(({h,item,pts,ok})=>`<li><span class="who">${h.mini?`<img src="${h.mini}" alt="">`:''}<span>${esc(h.name)}${item.info&&!item.text&&G.src!==SOURCES.voice?' <small>— '+item.info+'</small>':''}</span></span><span style="color:${ok?'var(--radiant)':'var(--dire)'}">${ok?'+'+pts:'0'}</span></li>`).join('');
+  $('meta').textContent=`${G.src.label}${cfg.src==='quote'?(cfg.qlang==='en'?' (EN)':' (RU)'):''} · ${G.rule.label}`;
+  show('end');$('again').focus();
+  if(isRec){SFX.record();confetti(110)}else SFX.over();
+}
+function endTraits(){
+  const n=G.guesses.length,prev=records['traits'];
+  const isRec=G.won&&(!prev||n<prev.score); // меньше попыток — лучше
+  if(isRec){records['traits']={score:n,date:new Date().toISOString().slice(0,10)};store.set('records',records)}
+  $('final').innerHTML=G.won?`${n} <small>${plural(n,'попытка','попытки','попыток')}</small>`:'—';
+  $('rank').textContent=!G.won?`Это был ${G.target.name}. В следующий раз получится!`:n<=2?'Телепат! С первых попыток.':n<=5?'Отличная дедукция.':n<=9?'Хорошо вычислил.':'Долго, но дожал!';
+  $('recNote').innerHTML=isRec?'<span class="newrec">🏆 НОВЫЙ РЕКОРД!</span>':prev?`<span class="oldrec">Рекорд: ${prev.score} ${plural(prev.score,'попытка','попытки','попыток')}</span>`:'';
+  $('log').innerHTML=G.guesses.map((h,i)=>`<li><span class="who">${h.mini?`<img src="${h.mini}" alt="">`:''}<span>${i+1}. ${esc(h.name)}</span></span><span style="color:${h===G.target?'var(--radiant)':'var(--dire)'}">${h===G.target?'✓':'✕'}</span></li>`).join('');
+  $('meta').textContent='Признаки';
+  show('end');$('again').focus();
+  if(isRec){SFX.record();confetti(110)}else if(G.won)SFX.ok();else SFX.over();
+}
+function comment(){
+  const s=G.score,r=G.rule;
+  if(r.endless)return s>=25?'Легенда. Ты точно не подсматриваешь?':s>=15?'Мощная серия!':s>=7?'Хорошо идёшь.':s>=1?'Для разогрева сойдёт.':'Первый же герой подвёл.';
+  const p=s/maxScore(r);
+  return p>=.9?'Ухо Божье. Тебя в кастеры.':p>=.7?'Мощно, слышишь Доту насквозь.':p>=.4?'Неплохо, но есть куда расти.':'Кажется, кто-то играет без звука.';
+}
+
+// ---------- Подсказки при вводе
+function hideSug(){$('sug').innerHTML='';if(G)G.sel=-1}
+function showSug(){
+  const n=norm($('inp').value);if(!n){hideSug();return}
+  const used=G?.mode==='traits'?G.guesses:[];
+  const out=ALL.filter(h=>keys(h).some(a=>norm(a).startsWith(n))).sort((a,b)=>used.includes(a)-used.includes(b));
+  G.sel=-1;$('sug').innerHTML=out.slice(0,6).map(h=>`<div data-name="${esc(h.name)}"${used.includes(h)?' class="used"':''}>${h.mini?`<img src="${h.mini}" alt="">`:''}<span>${esc(h.name)}</span></div>`).join('');
+}
+$('sug').addEventListener('mousedown',e=>{const d=e.target.closest('[data-name]');if(d){e.preventDefault();$('inp').value=d.dataset.name;hideSug();answer()}});
+$('inp').addEventListener('input',showSug);
+$('inp').addEventListener('blur',()=>setTimeout(hideSug,100));
+$('inp').addEventListener('keydown',e=>{
+  if(e.key==='Backspace'||e.key==='Delete')SFX.back();
+  else if(e.key.length===1&&!e.ctrlKey&&!e.metaKey)SFX.key();
+  const it=[...$('sug').children];
+  if(e.key==='ArrowDown'&&it.length){e.preventDefault();SFX.key();G.sel=(G.sel+1)%it.length}
+  else if(e.key==='ArrowUp'&&it.length){e.preventDefault();SFX.key();G.sel=(G.sel-1+it.length)%it.length}
+  else if(e.key==='Enter'){
+    e.preventDefault();
+    // Выбранная подсказка, а если ничего не выбрано и введённое не герой — первая подсказка
+    const s=G.sel>=0?it[G.sel]:(!find($('inp').value)&&it[0]);
+    if(s)$('inp').value=s.dataset.name;
+    hideSug();answer();return}
+  else if(e.key==='Escape'){hideSug();return}else return;
+  it.forEach((d,i)=>d.classList.toggle('a',i===G.sel));
+});
+
+// ---------- Список героев: разбивка по атрибутам, как на dota2.com/heroes
+const ATTRS=[['Сила','#e8543c'],['Ловкость','#4cc94a'],['Интеллект','#3fa7ff'],['Универсал','#b47cff']];
+const attrColor=a=>(ATTRS.find(x=>x[0]===a)||[,'#f5c451'])[1];
+const HF={q:'',attr:'',cx:0};
+// Идёт ли раунд, в котором ещё можно ответить: тогда клик по герою — это ответ
+const inGame=()=>!!G&&$('game').classList.contains('on')&&!G.done;
+function openHeroes(){
+  $('hattr').innerHTML=`<button data-a="">Все</button>`+ATTRS.map(([a,c])=>`<button data-a="${a}"><i class="adot" style="background:${c};color:${c}"></i>${a}</button>`).join('');
+  $('hcx').innerHTML=`<button data-c="0">Любая</button>`+[1,2,3].map(n=>`<button data-c="${n}" title="Сложность ${n}">${'★'.repeat(n)}</button>`).join('');
+  $('hphint').textContent=inGame()?(G.mode==='quiz'&&G.rule.choices?'· клик по герою — выбрать его среди вариантов':'· клик по герою — подставить его в ответ'):`· всего ${ALL.length} · клик — карточка героя`;
+  drawHeroes();$('hpanel').hidden=false;$('hpanel').scrollTop=0;SFX.select();
+  setTimeout(()=>focusInput($('hsearch')),50);
+}
+function closeHeroes(){if($('hpanel').hidden)return;$('hpanel').hidden=true;if(inGame()&&!$('typeBox').hidden)focusInput($('inp'))}
+// Клик по герою во время игры: в «Похожих» — выбрать вариант, иначе — подставить имя в поле ответа
+function pickFromList(h){
+  if(G.mode==='quiz'&&G.rule.choices){
+    const i=G.opts.indexOf(h);
+    if(i<0){SFX.unknown();$('hphint').textContent=`· ${h.name} нет среди вариантов`;return}
+    closeHeroes();SFX.click();choose(i);return;
+  }
+  closeHeroes();$('inp').value=h.name;hideSug();focusInput($('inp'));SFX.select();
+  say(`Выбран <b>${esc(h.name)}</b>. Нажми Enter или «${esc($('go').textContent)}».`);
+}
+function drawHeroes(){
+  for(const b of $('hattr').children)b.classList.toggle('on',b.dataset.a===HF.attr);
+  for(const b of $('hcx').children)b.classList.toggle('on',+b.dataset.c===HF.cx);
+  const n=norm(HF.q);
+  const ok=h=>(!n||keys(h).some(a=>norm(a).includes(n)))&&(!HF.attr||h.traits?.attr===HF.attr)&&(!HF.cx||h.traits?.complexity===HF.cx);
+  let html='';
+  for(const [a,c] of ATTRS){
+    const list=ALL.filter(h=>h.traits?.attr===a&&ok(h));
+    if(!list.length)continue;
+    html+=`<div class="hsec"><h3 style="color:${c}"><i class="adot" style="background:${c}"></i>${a}<small>${list.length}</small></h3><div class="hgrid">`
+      +list.map(h=>`<button class="htile" style="--c:${c}" data-h="${h.id}" title="${esc(h.name)}"><img src="${h.icon}" alt="" loading="lazy"><span>${esc(h.name)}</span></button>`).join('')+'</div></div>';
+  }
+  $('hlist').innerHTML=html||'<div class="hempty">Никого не нашлось.</div>';
+}
+function heroCard(id){
+  const h=byId.get(id);if(!h)return;const t=h.traits??{},c=attrColor(t.attr);
+  const badge=(k,v)=>v?`<span class="badge"><b>${k}</b>${esc(v)}</span>`:'';
+  const pitem=(file,body,extra='')=>`<div class="pitem"><button class="pbtn" data-f="${file}" aria-label="Слушать">▶</button><span>${body}</span>${extra}</div>`;
+  const voice=h.voice.lines.slice(0,6);
+  $('hdlg').innerHTML=`<div class="hcard" style="--c:${c}" role="dialog" aria-label="${esc(h.name)}">
+    <button class="iconbtn x" data-close>✕</button>
+    <div class="hhead"><img src="${h.portrait||h.icon}" alt="">
+      <div><h2>${esc(h.name)}</h2><div class="badges">
+        ${badge('Атрибут',t.attr)}${badge('Атака',t.attack)}${badge('Сложность',t.complexity?'★'.repeat(t.complexity):'')}
+        ${badge('Позиции',(t.positions||[]).join(', '))}${badge('Раса',t.race)}${badge('Пол',t.gender)}${badge('Вышел',t.year?String(t.year):'')}
+      </div></div></div>
+    ${h.abilities.length?`<h4>Способности</h4><div class="plist">${h.abilities.map(a=>pitem(a.file,`<b>${esc(a.name)}</b>`,a.ult?'<span class="ult">УЛЬТ</span>':'')).join('')}</div>`:''}
+    ${voice.length?`<h4>Реплики${h.voice.lang==='en'?' <small style="letter-spacing:0;text-transform:none;font-family:Nunito">· голос на английском</small>':''}</h4><div class="plist">${voice.map(l=>pitem(l.file,`<i>«${esc(l.text)}»</i>`)).join('')}</div>`:''}
+  </div>`;
+  $('hdlg').hidden=false;SFX.select();$('hdlg').querySelector('[data-close]').focus();
+}
+function closeCard(){if($('hdlg').hidden)return;$('hdlg').hidden=true;audio.pause();curBtn=null}
+$('openHeroes').addEventListener('click',openHeroes);
+$('openHeroesTop').addEventListener('click',openHeroes);
+$('hclose').addEventListener('click',()=>{SFX.click();closeHeroes()});
+$('hpanel').addEventListener('click',e=>{if(e.target===$('hpanel')){SFX.click();closeHeroes()}});
+$('hsearch').addEventListener('input',e=>{HF.q=e.target.value;drawHeroes()});
+$('hsearch').addEventListener('keydown',e=>{if(e.key.length===1)SFX.key();else if(e.key==='Backspace')SFX.back()});
+$('hattr').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){SFX.select();HF.attr=b.dataset.a;drawHeroes()}});
+$('hcx').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){SFX.select();HF.cx=+b.dataset.c;drawHeroes()}});
+$('hlist').addEventListener('click',e=>{
+  const t=e.target.closest('[data-h]');if(!t)return;
+  // Во время игры карточку со звуками не показываем — иначе можно сравнить звуки и подсмотреть ответ
+  if(inGame())pickFromList(byId.get(t.dataset.h));else heroCard(t.dataset.h);
+});
+// Enter в поиске: если найден ровно один герой — как клик по нему
+$('hsearch').addEventListener('keydown',e=>{if(e.key==='Enter'){const t=[...$('hlist').querySelectorAll('[data-h]')];if(t.length===1){e.preventDefault();t[0].click()}}});
+$('hdlg').addEventListener('click',e=>{
+  if(e.target===$('hdlg')||e.target.closest('[data-close]')){SFX.click();closeCard();return}
+  const b=e.target.closest('.pbtn');if(!b)return;
+  if(curBtn===b&&!audio.paused){audio.pause();return}
+  curBtn?.classList.remove('on');curBtn=b;audio.pause();audio.src=b.dataset.f;audio.currentTime=0;audio.play().catch(()=>{});
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if(!$('hdlg').hidden){e.preventDefault();closeCard()}
+  else if(!$('hpanel').hidden){e.preventDefault();closeHeroes()}
+});
+
+// ---------- Кнопки и клавиши
+$('play').addEventListener('click',playSound);
+$('go').addEventListener('click',()=>{if(!G.done)SFX.click();answer()});
+$('skip').addEventListener('click',()=>{SFX.click();giveUp()});
+$('next').addEventListener('click',advance);
+$('start').addEventListener('click',start);
+$('again').addEventListener('click',start);
+$('toMenu').addEventListener('click',()=>{SFX.click();G=null;drawMenu()});
+$('back').addEventListener('click',()=>{SFX.click();closeCard();closeHeroes();audio.pause();G=null;drawMenu()});
+document.addEventListener('keydown',e=>{
+  if(!G||G.mode!=='quiz'||!$('game').classList.contains('on')||!G.rule.choices||e.target.tagName==='INPUT'||!$('hpanel').hidden)return;
+  if(/^[1-4]$/.test(e.key)){SFX.click();choose(+e.key-1)}
+  else if(e.key==='Enter'&&G.done){e.preventDefault();advance()}
+  else if(e.key===' '&&!G.q.item.text){e.preventDefault();playSound()}
+});
+
+// ---------- Android (Capacitor): системная кнопка «Назад»
+// Закрывает карточку → список героев → выходит из игры в меню → из меню закрывает приложение
+const CapApp=window.Capacitor?.isNativePlatform?.()?(window.capacitorApp?.App??window.Capacitor?.Plugins?.App):null;
+if(CapApp){
+  CapApp.addListener('backButton',()=>{
+    if(!$('hdlg').hidden)closeCard();
+    else if(!$('hpanel').hidden)closeHeroes();
+    else if(!$('menu').classList.contains('on')){audio.pause();G=null;drawMenu()}
+    else CapApp.exitApp();
+  });
+  // Свернули приложение — звук останавливаем
+  CapApp.addListener('pause',()=>audio.pause());
+}
+
+applyVolume();drawMenu();
+}
+</script>
+</body>
+</html>

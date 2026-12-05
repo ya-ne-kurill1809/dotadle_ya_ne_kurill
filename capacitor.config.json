@@ -1,0 +1,12 @@
+{
+  "appId": "local.fan.ugaday",
+  "appName": "Угадай героя",
+  "webDir": "build/www",
+  "backgroundColor": "#07090d",
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "insetsHandling": "native"
+    }
+  }
+}

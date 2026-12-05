@@ -65,7 +65,7 @@ function selfTest(w) {
       const report = await w.webContents.executeJavaScript(`(async () => {
         await document.fonts.ready;
         const H = window.QUIZ_DATA?.heroes ?? [];
-        const files = H.flatMap(h => [...h.abilities.map(a => a.file), ...h.voice.lines.map(l => l.file)]);
+        const files = H.flatMap(h => [...h.abilities.map(a => a.file), ...h.voice.ru.map(l => l.file), ...h.voice.en.map(l => l.file)]);
         const ctx = new OfflineAudioContext(1, 1, 44100);
         let bad = [];
         for (let i = 0; i < files.length; i += 16) {

@@ -544,15 +544,19 @@ async function main() {
     const ruVoiced = voiced(ruAll.filter(l => /_ru\.mp3$/i.test(l.file)), 'ru', 'ru');
     const lost = { en: enAll.length - enVoiced.length, ru: ruAll.filter(l => /_ru\.mp3$/i.test(l.file)).length - ruVoiced.length };
     if (lost.en > 5 || lost.ru > 5) report.info.push(`${h.name}: не сопоставлено с файлами игры реплик EN ${lost.en}/${enAll.length}, RU ${lost.ru}`);
-    const lang = ruVoiced.length >= 3 ? 'ru' : 'en';
     const uniq = list => list.filter((l, i) => list.findIndex(x => x.src === l.src) === i);
-    // RU-озвучка: реплики с вики + колесо чата в русской озвучке.
+    // Реплики собираем на обоих языках (в игре — переключатель Русский / English / Мульти).
+    // RU-озвучка: реплики с вики + колесо чата в русской озвучке (есть не у всех героев).
     // EN-озвучка: сначала колесо чата (английский голос, русский перевод), потом остальные английские.
-    const pool = lang === 'ru'
-      ? uniq(seeded([...ruVoiced, ...voiced(cwAll, 'ru', 'ru')], h.name))
-      : uniq([...seeded(voiced(cwAll, 'en', 'ru'), h.name), ...seeded(enVoiced, h.name)]);
-    if (lang === 'en') report.info.push(`${h.name}: русской озвучки нет, голос английский (${pool.filter(l => l.textLang === 'ru').length} фраз с русским переводом)`);
-    if (!pool.length) report.warn.push(`${h.name}: нет подходящих озвученных реплик`);
+    const ruPool = ruVoiced.length >= 3 ? uniq(seeded([...ruVoiced, ...voiced(cwAll, 'ru', 'ru')], h.name)) : [];
+    const enPool = uniq([...seeded(voiced(cwAll, 'en', 'ru'), h.name), ...seeded(enVoiced, h.name)]);
+    if (!ruPool.length) report.info.push(`${h.name}: русской озвучки нет`);
+    if (!ruPool.length && !enPool.length) report.warn.push(`${h.name}: нет подходящих озвученных реплик`);
+    const voiceLines = pool => pool.slice(0, VOICE_LINES).map(l => ({
+      text: l.text,
+      textLang: l.textLang,
+      file: need(l.audio, l.src, `${dir}/voice_${l.audio}/${basename(l.src, '.vsnd_c')}`),
+    }));
     // Цитаты — только на русском: вики + колесо чата
     const ruQuotes = [...new Map([...cwAll, ...seeded(ruAll, h.name + 'q')].map(l => [tnorm(l.text), l.text])).values()];
 
@@ -565,14 +569,8 @@ async function main() {
       mini: need('en', `panorama/images/heroes/icons/${h.key}_png.vtex_c`, `${dir}/mini`),
       portrait: need('en', `panorama/images/heroes/selection/${h.key}_png.vtex_c`, `${dir}/portrait`),
       abilities,
-      voice: {
-        lang, // язык озвучки; у каждой реплики textLang — язык текста
-        lines: pool.slice(0, VOICE_LINES).map(l => ({
-          text: l.text,
-          textLang: l.textLang,
-          file: need(l.audio, l.src, `${dir}/voice_${l.audio}/${basename(l.src, '.vsnd_c')}`),
-        })),
-      },
+      // Реплики по языку озвучки; у каждой textLang — язык текста (у EN-голоса бывает русский перевод)
+      voice: { ru: voiceLines(ruPool), en: voiceLines(enPool) },
       // Цитаты на двух языках (в игре — переключатель); меньше 2 фраз — обычно это не речь, а описания звуков
       quotes: {
         ru: ruQuotes.length < 2 ? [] : ruQuotes.slice(0, QUOTES),
@@ -584,7 +582,7 @@ async function main() {
     if (!hero.traits.race) report.warn.push(`${h.name}: нет расы в tools/races.json`);
     if (!hero.traits.positions.length) report.warn.push(`${h.name}: нет позиций в tools/positions.json`);
     out.push(hero);
-    console.log(`способностей: ${abilities.length} (ульт: ${abilities.filter(a => a.ult).map(a => a.name).join(', ') || '—'}), реплик ${lang}: ${hero.voice.lines.length} (с русским текстом ${hero.voice.lines.filter(l => l.textLang === 'ru').length}), цитат: ${hero.quotes.ru.length} ru / ${hero.quotes.en.length} en`);
+    console.log(`способностей: ${abilities.length} (ульт: ${abilities.filter(a => a.ult).map(a => a.name).join(', ') || '—'}), реплик ru ${hero.voice.ru.length} / en ${hero.voice.en.length}, цитат: ${hero.quotes.ru.length} ru / ${hero.quotes.en.length} en`);
   }
 
   // Распаковка и копирование в assets
@@ -611,13 +609,13 @@ async function main() {
   for (const h of out) {
     for (const k of ['icon', 'mini', 'portrait']) h[k] = fix(h[k]);
     h.abilities = h.abilities.map(a => ({ ...a, file: fix(a.file) })).filter(a => a.file);
-    h.voice.lines = h.voice.lines.map(l => ({ ...l, file: fix(l.file) })).filter(l => l.file);
+    for (const k of ['ru', 'en']) h.voice[k] = h.voice[k].map(l => ({ ...l, file: fix(l.file) })).filter(l => l.file);
     if (!h.icon) report.warn.push(`${h.name}: нет иконки`);
     if (!h.abilities.length) report.warn.push(`${h.name}: нет ни одного звука способности`);
   }
 
   // Удаляем из папок собранных героев файлы, на которые больше нет ссылок (после смены выбора реплик)
-  const used = new Set(out.flatMap(h => [h.icon, h.mini, h.portrait, ...h.abilities.map(a => a.file), ...h.voice.lines.map(l => l.file)]).filter(Boolean).map(p => join(ROOT, p)));
+  const used = new Set(out.flatMap(h => [h.icon, h.mini, h.portrait, ...h.abilities.map(a => a.file), ...h.voice.ru.map(l => l.file), ...h.voice.en.map(l => l.file)]).filter(Boolean).map(p => join(ROOT, p)));
   let removed = 0;
   for (const h of out) {
     const walk = async d => {

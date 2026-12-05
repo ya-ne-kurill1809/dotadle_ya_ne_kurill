@@ -278,7 +278,7 @@ body{-webkit-tap-highlight-color:transparent}
   <!-- Меню -->
   <div class="screen" id="menu">
     <div class="group"><h2>Что угадываем</h2><div class="cards srcs" id="srcCards"></div>
-      <div id="qlangBox" hidden><span class="seglabel">Язык цитат:</span><span class="seg" id="qlang"><button data-l="ru">Русский</button><button data-l="en">English</button></span></div>
+      <div id="langBox" hidden><span class="seglabel" id="langLabel"></span><span class="seg" id="langSeg"></span></div>
     </div>
     <div class="group" id="rulesGroup"><h2>Правила</h2><div class="cards rules" id="ruleCards"></div></div>
     <div class="group"><h2>Отдельный режим</h2><div class="cards" id="traitCard"></div></div>
@@ -466,14 +466,21 @@ function confetti(n=60){
 function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
 
 // ---------- Что угадываем
-let cfg=store.get('last',{src:'ability',rule:'classic',qlang:'ru'});
+let cfg=store.get('last',{src:'ability',rule:'classic',qlang:'ru',vlang:'multi'});
+// Реплики: язык озвучки. Мульти — оба языка вперемешку.
+const voiceItems=(h,lang)=>{
+  const tag=(list,alang)=>list.map(l=>({audio:l.file,alang,
+    info:`<i>«${esc(l.text)}»</i>`+(alang==='en'?'<br><small>голос на английском'+(l.textLang==='ru'?', перевод из игры':'')+'</small>':'')}));
+  const ru=tag(h.voice.ru,'ru'),en=tag(h.voice.en,'en');
+  return lang==='ru'?ru:lang==='en'?en:[...ru,...en];
+};
 const SOURCES={
   ability:{label:'Способности',desc:'Звук любой способности',title:'по звуку',ico:'✨',color:'#ff8c42',
     items:h=>h.abilities.map(a=>({audio:a.file,info:esc(a.name)+(a.ult?' · ульт':'')}))},
   ult:{label:'Ульты',desc:'Только ультимейты',title:'по ульту',ico:'💥',color:'#c77dff',
     items:h=>h.abilities.filter(a=>a.ult).map(a=>({audio:a.file,info:esc(a.name)}))},
-  voice:{label:'Реплики',desc:'Голос героя, где есть — на русском',title:'по реплике',ico:'🗣️',color:'#3ddcb4',
-    items:h=>h.voice.lines.map(l=>({audio:l.file,info:`<i>«${esc(l.text)}»</i>`+(h.voice.lang==='en'?'<br><small>голос на английском'+(l.textLang==='ru'?', перевод из игры':'')+'</small>':'')}))},
+  voice:{label:'Реплики',desc:'Голос героя: русский, английский или оба',title:'по реплике',ico:'🗣️',color:'#3ddcb4',
+    items:h=>voiceItems(h,cfg.vlang)},
   quote:{label:'Цитаты',desc:'Фраза героя текстом, без звука',title:'по цитате',ico:'📜',color:'#6aa8ff',
     items:h=>(h.quotes?.[cfg.qlang==='en'?'en':'ru']??[]).map(t=>({text:t,info:''}))},
 };
@@ -485,8 +492,12 @@ const RULES={
   endless:{label:'До ошибки',desc:'Бесконечно, одна ошибка — конец',ico:'🔥',color:'#ff4d4d',tries:1,endless:true},
 };
 const maxScore=rule=>rule.rounds?(rule.choices?rule.rounds:rule.rounds*rule.tries):null;
-if(!SOURCES[cfg.src]&&cfg.src!=='traits')cfg.src='ability';if(!RULES[cfg.rule])cfg.rule='classic';if(cfg.qlang!=='en')cfg.qlang='ru';
-const srcKey=src=>src==='quote'?'quote-'+cfg.qlang:src; // цитаты RU и EN — разные рекорды и история
+if(!SOURCES[cfg.src]&&cfg.src!=='traits')cfg.src='ability';if(!RULES[cfg.rule])cfg.rule='classic';if(cfg.qlang!=='en')cfg.qlang='ru';if(!['ru','en','multi'].includes(cfg.vlang))cfg.vlang='multi';
+// У каждого языка свои рекорды и своя история показов
+const srcKey=src=>src==='quote'?'quote-'+cfg.qlang:src==='voice'?'voice-'+cfg.vlang:src;
+const LANGS={quote:{label:'Язык цитат:',key:'qlang',opts:[['ru','Русский'],['en','English']]},
+             voice:{label:'Язык озвучки:',key:'vlang',opts:[['ru','Русский'],['en','English'],['multi','Мульти']]}};
+const langSuffix=()=>{const L=LANGS[cfg.src];if(!L)return '';const o=L.opts.find(x=>x[0]===cfg[L.key]);return o?' ('+o[1]+')':''};
 let records=store.get('records',{});
 
 // ---------- Плеер
@@ -517,8 +528,8 @@ function drawMenu(){
   const tr=records['traits'];
   $('traitCard').innerHTML=`<button class="card wide${isT?' sel':''}" style="--c:${TRAITS.color}" data-src="traits" aria-pressed="${isT}"><span class="ico">${TRAITS.ico}</span><span><b>${TRAITS.label}<span class="new">NEW</span></b><small>${TRAITS.desc}</small></span><span class="rec">${tr?'🏆 '+tr.score+' '+plural(tr.score,'попытка','попытки','попыток'):''}</span></button>`;
   $('rulesGroup').hidden=isT;
-  $('qlangBox').hidden=cfg.src!=='quote';
-  for(const b of $('qlang').children)b.classList.toggle('on',b.dataset.l===cfg.qlang);
+  const L=LANGS[cfg.src];$('langBox').hidden=!L;
+  if(L){$('langLabel').textContent=L.label;$('langSeg').innerHTML=L.opts.map(([v,t])=>`<button data-l="${v}" class="${cfg[L.key]===v?'on':''}">${t}</button>`).join('')}
   $('info').innerHTML=`Героев в этом режиме: <b>${poolFor(cfg.src).length}</b>`;
   show('menu');
 }
@@ -529,7 +540,7 @@ function pickSrc(e){const c=e.target.closest('[data-src]');if(c){SFX.select();cf
 $('srcCards').addEventListener('click',pickSrc);
 $('traitCard').addEventListener('click',pickSrc);
 $('ruleCards').addEventListener('click',e=>{const c=e.target.closest('[data-rule]');if(c){SFX.select();cfg.rule=c.dataset.rule;store.set('last',cfg);drawMenu()}});
-$('qlang').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){SFX.select();cfg.qlang=b.dataset.l;store.set('last',cfg);drawMenu()}});
+$('langSeg').addEventListener('click',e=>{const b=e.target.closest('[data-l]'),L=LANGS[cfg.src];if(b&&L){SFX.select();cfg[L.key]=b.dataset.l;store.set('last',cfg);drawMenu()}});
 
 // ---------- Партия
 function start(){
@@ -605,7 +616,8 @@ function choiceCandidates(h){
   // Techies («Группа») говорят мужскими голосами и с мужскими окончаниями — считаем их мужчинами
   const sex=x=>x.traits?.gender==='Группа'?'Мужской':x.traits?.gender;
   if(voiceLike&&sex(h))narrow(x=>sex(x)===sex(h));
-  if(G.src===SOURCES.voice)narrow(x=>x.voice.lang===h.voice.lang);
+  // Реплики: варианты — герои, у которых есть озвучка на том же языке, что звучит сейчас
+  const al=G.q.item.alang;if(al)narrow(x=>x.voice[al].length>0);
   const score=x=>(near.has(x.id)?3:0)+(x.traits?.attr&&x.traits.attr===h.traits?.attr?1:0)+(x.traits?.attack===h.traits?.attack?.5:0);
   const ranked=shuffle(cand).sort((a,b)=>score(b)-score(a));
   return shuffle(ranked.slice(0,Math.max(6,ranked.filter(x=>score(x)>=3).length))).slice(0,3);
@@ -722,7 +734,7 @@ function end(){
   $('rank').textContent=comment();
   $('recNote').innerHTML=isRec?'<span class="newrec">🏆 НОВЫЙ РЕКОРД!</span>':prev?`<span class="oldrec">Рекорд: ${prev.score}${m?' / '+m:''}</span>`:'';
   $('log').innerHTML=G.log.map(({h,item,pts,ok})=>`<li><span class="who">${h.mini?`<img src="${h.mini}" alt="">`:''}<span>${esc(h.name)}${item.info&&!item.text&&G.src!==SOURCES.voice?' <small>— '+item.info+'</small>':''}</span></span><span style="color:${ok?'var(--radiant)':'var(--dire)'}">${ok?'+'+pts:'0'}</span></li>`).join('');
-  $('meta').textContent=`${G.src.label}${cfg.src==='quote'?(cfg.qlang==='en'?' (EN)':' (RU)'):''} · ${G.rule.label}`;
+  $('meta').textContent=`${G.src.label}${langSuffix()} · ${G.rule.label}`;
   show('end');$('again').focus();
   if(isRec){SFX.record();confetti(110)}else SFX.over();
 }
@@ -814,7 +826,8 @@ function heroCard(id){
   const h=byId.get(id);if(!h)return;const t=h.traits??{},c=attrColor(t.attr);
   const badge=(k,v)=>v?`<span class="badge"><b>${k}</b>${esc(v)}</span>`:'';
   const pitem=(file,body,extra='')=>`<div class="pitem"><button class="pbtn" data-f="${file}" aria-label="Слушать">▶</button><span>${body}</span>${extra}</div>`;
-  const voice=h.voice.lines.slice(0,6);
+  // В карточке: до 4 русских и до 3 английских реплик
+  const voice=[...h.voice.ru.slice(0,4).map(l=>({...l,a:'RU'})),...h.voice.en.slice(0,h.voice.ru.length?3:6).map(l=>({...l,a:'EN'}))];
   $('hdlg').innerHTML=`<div class="hcard" style="--c:${c}" role="dialog" aria-label="${esc(h.name)}">
     <button class="iconbtn x" data-close>✕</button>
     <div class="hhead"><img src="${h.portrait||h.icon}" alt="">
@@ -823,7 +836,7 @@ function heroCard(id){
         ${badge('Позиции',(t.positions||[]).join(', '))}${badge('Раса',t.race)}${badge('Пол',t.gender)}${badge('Вышел',t.year?String(t.year):'')}
       </div></div></div>
     ${h.abilities.length?`<h4>Способности</h4><div class="plist">${h.abilities.map(a=>pitem(a.file,`<b>${esc(a.name)}</b>`,a.ult?'<span class="ult">УЛЬТ</span>':'')).join('')}</div>`:''}
-    ${voice.length?`<h4>Реплики${h.voice.lang==='en'?' <small style="letter-spacing:0;text-transform:none;font-family:Nunito">· голос на английском</small>':''}</h4><div class="plist">${voice.map(l=>pitem(l.file,`<i>«${esc(l.text)}»</i>`)).join('')}</div>`:''}
+    ${voice.length?`<h4>Реплики</h4><div class="plist">${voice.map(l=>pitem(l.file,`<i>«${esc(l.text)}»</i>`,`<span class="ult" style="color:var(--mute);border-color:var(--line)">${l.a}</span>`)).join('')}</div>`:''}
   </div>`;
   $('hdlg').hidden=false;SFX.select();$('hdlg').querySelector('[data-close]').focus();
 }

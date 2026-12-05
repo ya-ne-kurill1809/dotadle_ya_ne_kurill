@@ -70,7 +70,9 @@ h1 span{display:block;margin-top:6px;font-size:.5em;font-weight:700;letter-spaci
 .group{margin:0 0 22px;text-align:left}
 .group h2{font-family:var(--head);font-size:11px;letter-spacing:2px;color:var(--mute);font-weight:700;margin:0 0 10px;text-transform:uppercase}
 .cards{display:grid;gap:10px}
-.srcs{grid-template-columns:repeat(5,1fr)}
+.srcs{grid-template-columns:repeat(3,1fr)}
+.choice img.it{width:52px;height:38px;object-fit:cover}
+.reveal img.it{width:88px;height:64px}
 .srcs .card{padding:12px 11px 10px}.srcs .card b{font-size:15px}
 /* Квадратные иконки способностей и подпись героя под названием */
 .choice img.sq{width:44px;height:44px}
@@ -364,6 +366,12 @@ const $=id=>document.getElementById(id);
 const norm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[\s\-'’._]/g,'');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const keys=h=>[h.name,h.id,...h.aliases];
+// Поиск: введённое совпадает с началом всего названия или любого его слова
+// («wy» → Winter Wyvern, «king» → Wraith King, «арб» → арбалет)
+const matchStart=(names,q)=>{const n=norm(q);if(!n)return false;
+  return names.some(a=>{if(!a)return false;if(norm(a).startsWith(n))return true;
+    const ws=String(a).toLowerCase().split(/[\s\-'’.,()]+/).filter(Boolean);
+    return ws.some((w,i)=>norm(ws.slice(i).join('')).startsWith(n));});};
 // Русское название героя мелкой строкой под английским (если оно отличается не только буквами)
 const ruName=h=>h.ru&&h.ru.toLowerCase()!==h.name.toLowerCase()?`<small class="hn">${esc(h.ru)}</small>`:'';
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -490,10 +498,16 @@ const SKILLS=(()=>{
   return ALL.flatMap(h=>h.abilities.filter(a=>a.icon).map(a=>({
     id:a.key,name:cnt[a.name]>1?`${a.name} (${h.name})`:a.name,short:a.name,icon:a.icon,mini:a.icon,aliases:[],hero:h,ab:a,skill:true})));
 })();
+// Режим «Угадай предмет»: ответ — предмет со своим звуком
+const ITEMS=(window.QUIZ_DATA?.items??[]).filter(i=>i.file).map(i=>({...i,mini:i.icon,item:true,aliases:i.aliases??[]}));
+const QUAL={consumable:'Расходник',component:'Компонент',common:'Обычный',rare:'Редкий',epic:'Эпический',artifact:'Артефакт',secret_shop:'Секретная лавка'};
+const itemInfo=i=>[i.ru&&i.ru!==i.name?i.ru:'',i.cost?i.cost+' золота':'',QUAL[i.quality]||''].filter(Boolean).join(' · ');
 const skillInfo=a=>[a.target+(a.channel?', канал':''),a.dmg?a.dmg+' урон':'',...a.tags.slice(0,3)].filter(Boolean).join(' · ');
 const SOURCES={
   skill:{label:'Угадай способность',desc:'Звук → назови саму способность',title:'по звуку',head:'Угадай способность',ico:'🎯',color:'#ffcf4a',answer:'skill',
     items:s=>[{audio:s.ab.file,info:`${esc(s.hero.name)}${s.ab.ult?' · ульт':''}<br><small>${esc(skillInfo(s.ab))}</small>`}]},
+  item:{label:'Угадай предмет',desc:'Звук предмета → назови предмет',title:'по звуку',head:'Угадай предмет',ico:'🗡️',color:'#5ec8ff',answer:'item',
+    items:i=>[{audio:i.file,info:`<small>${esc(itemInfo(i))}</small>`}]},
   ability:{label:'Способности',desc:'Звук любой способности',title:'по звуку',ico:'✨',color:'#ff8c42',
     items:h=>h.abilities.map(a=>({audio:a.file,info:esc(a.name)+(a.ult?' · ульт':'')}))},
   ult:{label:'Ульты',desc:'Только ультимейты',title:'по ульту',ico:'💥',color:'#c77dff',
@@ -531,7 +545,7 @@ const playSound=()=>{audio.currentTime=0;audio.play().catch(()=>say('<span class
 
 function setAccent(c){
   document.documentElement.style.setProperty('--accent',c);
-  $('h1t').textContent=cfg.src==='skill'?SOURCES.skill.head:'Угадай героя'; // заголовок — по выбранному режиму
+  $('h1t').textContent=SOURCES[cfg.src]?.head??'Угадай героя'; // заголовок — по выбранному режиму
 }
 function show(id){
   for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);
@@ -552,12 +566,12 @@ function drawMenu(){
   $('rulesGroup').hidden=isT;
   const L=LANGS[cfg.src];$('langBox').hidden=!L;
   if(L){$('langLabel').textContent=L.label;$('langSeg').innerHTML=L.opts.map(([v,t])=>`<button data-l="${v}" class="${cfg[L.key]===v?'on':''}">${t}</button>`).join('')}
-  $('info').innerHTML=`${cfg.src==='skill'?'Способностей':'Героев'} в этом режиме: <b>${poolFor(cfg.src).length}</b>`;
+  $('info').innerHTML=`${cfg.src==='skill'?'Способностей':cfg.src==='item'?'Предметов':'Героев'} в этом режиме: <b>${poolFor(cfg.src).length}</b>`;
   show('menu');
 }
 function plural(n,a,b,c){const m=n%100,l=n%10;return m>10&&m<20?c:l===1?a:l>=2&&l<=4?b:c}
 function recText(sk,rule){const r=records[`${sk}:${rule}`];if(!r)return '';const m=maxScore(RULES[rule]);return '🏆 '+r.score+(m?' / '+m:'')}
-function poolFor(src){return src==='skill'?SKILLS:src==='traits'?ALL.filter(h=>h.traits?.year&&h.traits?.race&&h.traits?.positions?.length):ALL.filter(h=>SOURCES[src].items(h).length)}
+function poolFor(src){return src==='skill'?SKILLS:src==='item'?ITEMS:src==='traits'?ALL.filter(h=>h.traits?.year&&h.traits?.race&&h.traits?.positions?.length):ALL.filter(h=>SOURCES[src].items(h).length)}
 function pickSrc(e){const c=e.target.closest('[data-src]');if(c){SFX.select();cfg.src=c.dataset.src;store.set('last',cfg);drawMenu()}}
 $('srcCards').addEventListener('click',pickSrc);
 $('traitCard').addEventListener('click',pickSrc);
@@ -573,8 +587,8 @@ function start(){
   const sk=srcKey(cfg.src);
   // Колода: сначала герои, которых давно не было в этом режиме
   G={mode:'quiz',sk,src:SOURCES[cfg.src],rule:RULES[cfg.rule],pool,deck:leastSeen(pool,h=>`${sk}:${h.id}`),r:0,score:0,log:[],sel:-1,
-     answers:cfg.src==='skill'?SKILLS:ALL}; // что считается ответом: герои или способности
-  $('inp').placeholder=cfg.src==='skill'?'Способность или герой: hook, пудж...':'Имя героя: шейкер, пудж, сф...';
+     answers:cfg.src==='skill'?SKILLS:cfg.src==='item'?ITEMS:ALL}; // что считается ответом: герои, способности или предметы
+  $('inp').placeholder=cfg.src==='skill'?'Способность или герой: hook, пудж...':cfg.src==='item'?'Предмет: бкб, арбалет, блинк...':'Имя героя: шейкер, пудж, сф...';
   setAccent(G.src.color);$('sub').textContent=G.src.title;
   const quoteMode=!!G.src.items(pool[0])[0].text;
   $('play').hidden=quoteMode;$('quote').hidden=!quoteMode;
@@ -625,7 +639,7 @@ function answer(){
   const g=find(v);
   if(!g){SFX.unknown();shake($('inp'));
     if(ambiguousSkill(v)){$('inp').value=v;showSug();say('<span class="bad">Таких способностей несколько.</span> Выбери нужную в подсказке — там указан герой.');return}
-    say(`<span class="bad">Не знаю ${G.answers===SKILLS?'такой способности':'такого героя'}.</span> Попробуй по-другому, попытка не потрачена.`);return}
+    say(`<span class="bad">Не знаю ${G.answers===SKILLS?'такой способности':G.answers===ITEMS?'такого предмета':'такого героя'}.</span> Попробуй по-другому, попытка не потрачена.`);return}
   if(G.mode==='traits'){guessTraits(g);return}
   const h=G.q.hero;
   if(g===h){const pts=G.rule.endless?1:G.rule.tries-G.tries;drawTries(true);finish(true,pts);return}
@@ -666,14 +680,24 @@ function skillCandidates(s){
   const ranked=shuffle(G.pool.filter(x=>x!==s&&x.short!==s.short)).sort((p,q)=>sc(q)-sc(p));
   return shuffle(ranked.slice(0,8)).slice(0,3);
 }
+// Похожие предметы: та же категория (расходник, артефакт…), близкая цена, тот же тип применения, общие теги лавки
+function itemCandidates(it){
+  const sc=x=>{let v=0;
+    if(x.quality===it.quality)v+=2;
+    if(x.cost&&it.cost)v+=Math.max(0,2-Math.abs(Math.log(x.cost/it.cost))/Math.log(2)); // в 2 раза дороже/дешевле — 1 балл
+    if(x.target===it.target)v+=1;v+=Math.min(2,x.shop.filter(t=>it.shop.includes(t)).length*.7);return v};
+  const ranked=shuffle(G.pool.filter(x=>x!==it)).sort((p,q)=>sc(q)-sc(p));
+  return shuffle(ranked.slice(0,7)).slice(0,3);
+}
+const iconCls=o=>o.skill?' class="sq"':o.item?' class="it"':'';
 const optLabel=o=>o.skill?`<span>${esc(o.name)}<small class="hn">${esc(o.hero.name)}</small></span>`:`<span>${esc(o.name)}${ruName(o)}</span>`;
 function drawChoices(){
   const h=G.q.hero;
-  const others=h.skill?skillCandidates(h):choiceCandidates(h);
+  const others=h.skill?skillCandidates(h):h.item?itemCandidates(h):choiceCandidates(h);
   const rest=shuffle(G.pool.filter(x=>x!==h&&!others.includes(x)));
   while(others.length<3&&rest.length)others.push(rest.pop());
   G.opts=shuffle([h,...others]);
-  $('choices').innerHTML=G.opts.map((o,i)=>`<button class="choice" data-i="${i}">${o.icon?`<img src="${o.icon}" alt=""${o.skill?' class="sq"':''}>`:''}${optLabel(o)}<kbd>${i+1}</kbd></button>`).join('');
+  $('choices').innerHTML=G.opts.map((o,i)=>`<button class="choice" data-i="${i}">${o.icon?`<img src="${o.icon}" alt=""${iconCls(o)}>`:''}${optLabel(o)}<kbd>${i+1}</kbd></button>`).join('');
   $('next').hidden=true;
 }
 function choose(i){
@@ -691,7 +715,7 @@ function finish(ok,pts){
   const over=(G.rule.endless&&!ok)||(G.rule.rounds&&G.r+1>=G.rule.rounds);
   if(ok){SFX.ok();flash('ok');confetti(36)}else{SFX.bad();flash('bad')}
   say((ok?`<span class="good">Верно! +${pts}</span>`:`<span class="bad">${G.rule.endless?'Ошибка — серия окончена.':'Мимо.'}</span>`)
-    +`<div class="reveal">${h.icon?`<img src="${h.icon}" alt=""${h.skill?' class="sq"':''}>`:''}<div><div class="nm">${esc(h.name)}</div>${h.skill?'':ruName(h)}${item.info?item.info:''}</div></div>`);
+    +`<div class="reveal">${h.icon?`<img src="${h.icon}" alt=""${iconCls(h)}>`:''}<div><div class="nm">${esc(h.name)}</div>${h.skill||h.item?'':ruName(h)}${item.info?item.info:''}</div></div>`);
   meta();
   const label=over?'Итоги':'Дальше';
   if(G.rule.choices){$('next').hidden=false;$('next').textContent=label;$('next').focus()}
@@ -778,7 +802,7 @@ function end(){
   $('final').textContent=G.score+(m?' / '+m:'');
   $('rank').textContent=comment();
   $('recNote').innerHTML=isRec?'<span class="newrec">🏆 НОВЫЙ РЕКОРД!</span>':prev?`<span class="oldrec">Рекорд: ${prev.score}${m?' / '+m:''}</span>`:'';
-  $('log').innerHTML=G.log.map(({h,item,pts,ok})=>`<li><span class="who">${h.mini?`<img src="${h.mini}" alt="">`:''}<span>${esc(h.name)}${h.skill?' <small>— '+esc(h.hero.name)+'</small>':item.info&&!item.text&&G.src!==SOURCES.voice?' <small>— '+item.info+'</small>':''}</span></span><span style="color:${ok?'var(--radiant)':'var(--dire)'}">${ok?'+'+pts:'0'}</span></li>`).join('');
+  $('log').innerHTML=G.log.map(({h,item,pts,ok})=>`<li><span class="who">${h.mini?`<img src="${h.mini}" alt="">`:''}<span>${esc(h.name)}${h.item?(h.ru&&h.ru!==h.name?' <small>— '+esc(h.ru)+'</small>':''):h.skill?' <small>— '+esc(h.hero.name)+'</small>':item.info&&!item.text&&G.src!==SOURCES.voice?' <small>— '+item.info+'</small>':''}</span></span><span style="color:${ok?'var(--radiant)':'var(--dire)'}">${ok?'+'+pts:'0'}</span></li>`).join('');
   $('meta').textContent=`${G.src.label}${langSuffix()} · ${G.rule.label}`;
   show('end');$('again').focus();
   if(isRec){SFX.record();confetti(110)}else SFX.over();
@@ -806,16 +830,20 @@ function comment(){
 function hideSug(){$('sug').innerHTML='';if(G)G.sel=-1}
 function showSug(){
   const n=norm($('inp').value);if(!n){hideSug();return}
+  const q=$('inp').value.trim();
   if(G?.answers===SKILLS){
     // Способности: по названию (сначала) или по имени/прозвищу героя — тогда все его способности
-    const byName=SKILLS.filter(s=>norm(s.short).startsWith(n)||norm(s.name).startsWith(n)||s.short.toLowerCase().split(/\s+/).some(w=>norm(w).startsWith(n)&&n.length>=3));
-    const byHero=SKILLS.filter(s=>!byName.includes(s)&&keys(s.hero).some(a=>norm(a).startsWith(n)));
+    const byName=SKILLS.filter(s=>matchStart([s.short,s.name],q));
+    const byHero=SKILLS.filter(s=>!byName.includes(s)&&matchStart(keys(s.hero),q));
     G.sel=-1;$('sug').innerHTML=[...byName,...byHero].slice(0,8).map(s=>`<div data-name="${esc(s.name)}"><img src="${s.icon}" alt="" class="sq"><span>${esc(s.name)}<small class="hn">${esc(s.hero.name)}</small></span></div>`).join('');
     return;
   }
-  const used=G?.mode==='traits'?G.guesses:[];
-  const out=ALL.filter(h=>keys(h).some(a=>norm(a).startsWith(n))).sort((a,b)=>used.includes(a)-used.includes(b));
-  G.sel=-1;$('sug').innerHTML=out.slice(0,6).map(h=>`<div data-name="${esc(h.name)}"${used.includes(h)?' class="used"':''}>${h.mini?`<img src="${h.mini}" alt="">`:''}<span>${esc(h.name)}${ruName(h)}</span></div>`).join('');
+  const L=G?.answers??ALL,used=G?.mode==='traits'?G.guesses:[];
+  // Сначала — у кого с введённого начинается всё название, потом — любое слово (wy → Winter Wyvern)
+  const full=L.filter(h=>keys(h).some(a=>norm(a).startsWith(n)));
+  const word=L.filter(h=>!full.includes(h)&&matchStart(keys(h),q));
+  const out=[...full,...word].sort((a,b)=>used.includes(a)-used.includes(b));
+  G.sel=-1;$('sug').innerHTML=out.slice(0,7).map(h=>`<div data-name="${esc(h.name)}"${used.includes(h)?' class="used"':''}>${h.mini?`<img src="${h.mini}" alt=""${iconCls(h)}>`:''}<span>${esc(h.name)}${ruName(h)}</span></div>`).join('');
 }
 $('sug').addEventListener('mousedown',e=>{const d=e.target.closest('[data-name]');if(d){e.preventDefault();$('inp').value=d.dataset.name;hideSug();answer()}});
 $('inp').addEventListener('input',showSug);
@@ -852,6 +880,7 @@ function openHeroes(){
 function closeHeroes(){if($('hpanel').hidden)return;$('hpanel').hidden=true;if(inGame()&&!$('typeBox').hidden)focusInput($('inp'))}
 // Клик по герою во время игры: в «Похожих» — выбрать вариант, иначе — подставить имя в поле ответа
 function pickFromList(h){
+  if(G.answers===ITEMS){SFX.unknown();$('hphint').textContent='· в этом режиме ответ — предмет, а не герой';return}
   if(G.answers===SKILLS){ // ответ — способность: в «Похожих» подсказываем, в вводе — показываем способности героя
     if(G.rule.choices){const i=G.opts.findIndex(o=>o.hero===h);
       if(i<0){SFX.unknown();$('hphint').textContent=`· способностей ${h.name} нет среди вариантов`;return}

@@ -75,7 +75,8 @@ async function listVpk(which, filter, name = which) {
 
 async function extractScripts() {
   const dir = join(CACHE, 'game');
-  if (!REFRESH && await exists(join(dir, 'scripts', 'npc', 'npc_heroes.txt')) && await exists(join(dir, 'scripts', 'chat_wheel_heroes.txt'))) return dir;
+  if (!REFRESH && await exists(join(dir, 'scripts', 'npc', 'npc_heroes.txt')) && await exists(join(dir, 'scripts', 'chat_wheel_heroes.txt'))
+    && await exists(join(dir, 'scripts', 'npc', 'items.txt')) && await exists(join(dir, 'soundevents', 'game_sounds_items.vsndevts'))) return dir;
   console.log('Распаковываю скрипты игры...');
   await s2v(['-i', VPK.en, '-f', [
     'scripts/npc/npc_heroes.txt', 'scripts/npc/heroes/', 'soundevents/game_sounds_heroes/',
@@ -83,6 +84,8 @@ async function extractScripts() {
     'resource/localization/abilities_russian.txt', // пол героя: «#|f|#Lina»
     // Колесо чата: фразы героев с официальным русским переводом и звуком
     'scripts/chat_wheel_heroes.txt', 'resource/localization/hero_chat_wheel_russian.txt',
+    // Предметы: описания и звуки (режим «Угадай предмет»)
+    'scripts/npc/items.txt', 'soundevents/game_sounds_items.vsndevts_c',
   ].join(','), '-d', '-o', dir, '-q']);
   return dir;
 }
@@ -396,6 +399,7 @@ async function main() {
     listVpk('en', 'panorama/images/spellicons/', 'spellicons'),
   ]);
   const spellIcons = new Set(listIcons);
+  const itemIcons = new Set(await listVpk('en', 'panorama/images/items/', 'itemicons'));
   // Индекс озвучки: язык -> папка -> имя файла -> путь в vpk
   const voIdx = { en: new Map(), ru: new Map() };
   for (const [lang, list] of [['en', listEn], ['ru', listRu]]) {
@@ -637,6 +641,71 @@ async function main() {
     console.log(`способностей: ${abilities.length} (ульт: ${abilities.filter(a => a.ult).map(a => a.name).join(', ') || '—'}), реплик ru ${hero.voice.ru.length} / en ${hero.voice.en.length}, цитат: ${hero.quotes.ru.length} ru / ${hero.quotes.en.length} en`);
   }
 
+  // ---------- Предметы со своим звуком (режим «Угадай предмет»)
+  // Звук подбираем по названию события (DOTA_Item.BlinkDagger.Activate ↔ item_blink / «Blink Dagger»),
+  // ручные исправления — в tools/items.json → "_sounds". Там же русские названия и сленг.
+  const itemsRoot = kvParse(await readFile(join(gameDir, 'scripts/npc/items.txt'), 'utf8'));
+  const itemDefs = itemsRoot.DOTAAbilities ?? Object.values(itemsRoot)[0] ?? {};
+  const itemEvents = parseSoundEvents(await readFile(join(gameDir, 'soundevents/game_sounds_items.vsndevts'), 'utf8'));
+  const itemCfg = JSON.parse(await readFile(join(TOOLS, 'items.json'), 'utf8').catch(() => '{}'));
+  const itemSoundFix = itemCfg._sounds ?? {};
+  const locAny = k => loc[k] ?? loc[k.replace('_Ability_', '_ability_')] ?? loc[k.replace('_ability_', '_Ability_')];
+  const ITEM_BAD_EVENT = /layer|\.end$|deactivate|\.loop|nailedit|secondary|deaths|\.bow|\.kill/i;
+  const ITEM_WEAK_EVENT = /target|damage|ally|enemy|jump/i;
+  const itemCands = [];
+  for (const [key, d] of Object.entries(itemDefs)) {
+    if (!key.startsWith('item_') || key.startsWith('item_recipe_') || !d || typeof d !== 'object') continue;
+    if (d.ItemIsNeutralDrop === '1' || d.IsObsolete === '1' || (itemCfg._skip ?? []).includes(key)) continue;
+    if (d.ItemPurchasable === '0' && !itemCfg[key]) continue; // непокупаемые — только если явно описаны в items.json
+    const name = locAny(`DOTA_Tooltip_Ability_${key}`);
+    if (!name) continue;
+    let ev = itemSoundFix[key] && itemEvents[itemSoundFix[key]]?.files.length ? itemSoundFix[key] : null, cover = ev ? 1 : 0;
+    if (!ev && d.AbilitySound && itemEvents[d.AbilitySound]?.files.length) { ev = d.AbilitySound; cover = 1; }
+    if (!ev) {
+      const short = key.slice(5);
+      const words = [...short.split('_'), ...name.toLowerCase().split(/[^a-z0-9]+/)].map(w => w.replace(/\d+$/, '')).filter(w => w.length >= 3);
+      const variants = [...new Set([...words, short.replace(/_/g, ''), name.toLowerCase().replace(/[^a-z0-9]/g, '')])].sort((a, b) => b.length - a.length);
+      for (const [en, e] of Object.entries(itemEvents)) {
+        if (!e.files.length) continue;
+        const flat = en.toLowerCase().replace(/^(dota_item\.|item\.|item_)/, '').replace(/\.(activate|cast)$/, '').replace(/[._\-]/g, '');
+        if (!flat) continue;
+        let rest = flat, matched = 0;
+        for (const v of variants) if (rest.includes(v)) { matched += v.length; rest = rest.replace(v, ''); }
+        let c = matched / flat.length;
+        if (ITEM_BAD_EVENT.test(en)) c -= 1; else if (ITEM_WEAK_EVENT.test(en)) c -= 0.2;
+        if (c > cover) { cover = c; ev = en; }
+      }
+      if (cover < 0.6) ev = null; // слабое совпадение — не рискуем дать чужой звук
+    }
+    if (!ev) continue;
+    const short = key.slice(5);
+    const iconPath = [`panorama/images/items/${(d.AbilityTextureName || key).replace(/^item_/, '')}_png.vtex_c`, `panorama/images/items/${short}_png.vtex_c`].find(p => itemIcons.has(p)) ?? null;
+    const beh = d.AbilityBehavior ?? '';
+    itemCands.push({
+      key, name, ev, cover, src: itemEvents[ev].files[0] + '_c', iconSrc: iconPath,
+      cost: +d.ItemCost || 0, quality: d.ItemQuality || '', shop: (d.ItemShopTags || '').split(';').filter(Boolean),
+      target: /PASSIVE/.test(beh) ? 'Пассивный' : /UNIT_TARGET/.test(beh) ? 'На цель' : /POINT/.test(beh) ? 'В точку' : /TOGGLE/.test(beh) ? 'Переключаемый' : 'Без цели',
+    });
+  }
+  // Один звуковой файл — одному предмету (с лучшим совпадением)
+  const itemByFile = new Map();
+  for (const c of itemCands.sort((a, b) => b.cover - a.cover)) if (!itemByFile.has(c.src)) itemByFile.set(c.src, c);
+  const items = [...itemByFile.values()].map(c => {
+    const cfg = itemCfg[c.key] ?? {};
+    const short = c.key.slice(5);
+    return {
+      id: c.key, name: c.name, ru: cfg.ru ?? null, aliases: [cfg.ru, ...(cfg.aliases ?? [])].filter(Boolean),
+      event: c.ev, cost: c.cost, quality: c.quality, shop: c.shop, target: c.target,
+      file: need('en', c.src, `assets/items/${short}`),
+      icon: c.iconSrc ? need('en', c.iconSrc, `assets/items/icons/${short}`) : null,
+    };
+  });
+  const noRu = items.filter(i => !i.ru).map(i => i.id);
+  console.log(`\nПредметов со звуком: ${items.length}` + (noRu.length ? ` (без русского названия в tools/items.json: ${noRu.length})` : ''));
+  if (noRu.length) report.info.push(`Предметы без названия в tools/items.json: ${noRu.join(', ')}`);
+  const unusedCfg = Object.keys(itemCfg).filter(k => k.startsWith('item_') && !items.some(i => i.id === k));
+  if (unusedCfg.length) report.warn.push(`В tools/items.json описаны, но не попали в игру (нет предмета или звука): ${unusedCfg.join(', ')}`);
+
   // Распаковка и копирование в assets
   const missing = [];
   for (const which of ['en', 'ru']) {
@@ -665,6 +734,8 @@ async function main() {
     if (!h.icon) report.warn.push(`${h.name}: нет иконки`);
     if (!h.abilities.length) report.warn.push(`${h.name}: нет ни одного звука способности`);
   }
+  for (const it of items) { it.file = fix(it.file); it.icon = it.icon ? fix(it.icon) : null; }
+  const itemsReady = items.filter(it => it.file).sort((a, b) => a.name.localeCompare(b.name));
 
   // Удаляем из папок собранных героев файлы, на которые больше нет ссылок (после смены выбора реплик)
   const used = new Set(out.flatMap(h => [h.icon, h.mini, h.portrait, ...h.abilities.map(a => a.file), ...h.abilities.map(a => a.icon), ...h.voice.ru.map(l => l.file), ...h.voice.en.map(l => l.file)]).filter(Boolean).map(p => join(ROOT, p)));
@@ -692,8 +763,8 @@ async function main() {
     .sort((a, b) => a.name.localeCompare(b.name));
   await mkdir(join(ROOT, 'data'), { recursive: true });
   await writeFile(dataPath, '// Сгенерировано tools/collect.mjs — руками не править\nwindow.QUIZ_DATA = '
-    + JSON.stringify({ generated: new Date().toISOString(), heroes: merged }, null, 1) + ';\n');
-  console.log(`\nЗаписан data/data.js (героев: ${merged.length})`);
+    + JSON.stringify({ generated: new Date().toISOString(), heroes: merged, items: itemsReady }, null, 1) + ';\n');
+  console.log(`\nЗаписан data/data.js (героев: ${merged.length}, предметов: ${itemsReady.length})`);
 
   if (missing.length) report.warn.push(`Не распаковалось файлов: ${missing.length}\n    ` + missing.slice(0, 20).join('\n    '));
   for (const [k, title] of [['info', 'Заметки'], ['warn', 'Предупреждения']]) {

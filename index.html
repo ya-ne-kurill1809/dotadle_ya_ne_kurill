@@ -291,6 +291,18 @@ html{background:#13171c}
 #bgh i{position:absolute;left:50%;top:-8vh;transform:translateX(-50%);width:min(110vw,900px);height:min(70vh,620px);background:center/cover no-repeat;opacity:.2;filter:blur(24px) saturate(.55);
   -webkit-mask:linear-gradient(180deg,#000 20%,transparent 90%);mask:linear-gradient(180deg,#000 20%,transparent 90%)}
 #bgh::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 50%,rgba(19,23,28,.7))}
+/* Лёгкая дымка в главном меню: два слоя тумана медленно плывут навстречу */
+#fog{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 1.5s}
+body.in-menu #fog{opacity:1}
+#fog::before,#fog::after{content:'';position:absolute;left:-30%;right:-30%;top:0;bottom:0;filter:blur(30px);
+  background:
+    radial-gradient(ellipse 28% 16% at 22% 78%,rgba(205,215,228,.18),transparent 70%),
+    radial-gradient(ellipse 34% 14% at 64% 88%,rgba(205,215,228,.15),transparent 70%),
+    radial-gradient(ellipse 22% 12% at 84% 64%,rgba(205,215,228,.11),transparent 70%),
+    radial-gradient(ellipse 30% 18% at 44% 52%,rgba(205,215,228,.05),transparent 70%);
+  animation:fog 46s ease-in-out infinite alternate}
+#fog::after{transform:scaleX(-1);animation-duration:63s;animation-delay:-20s;opacity:.8}
+@keyframes fog{from{translate:-9% 0}to{translate:9% -3%}}
 .spark{width:2px;height:2px}
 #fx{opacity:.3}
 
@@ -420,7 +432,7 @@ input:focus{border-color:rgba(255,255,255,.55);box-shadow:none}
 </style>
 </head>
 <body>
-<div id="bgh"><i id="bghi"></i></div><div id="fx"></div><div id="flash"></div><div id="confetti"></div>
+<div id="bgh"><i id="bghi"></i></div><div id="fog"></div><div id="fx"></div><div id="flash"></div><div id="confetti"></div>
 <div class="wrap">
   <div class="top">
     <button class="iconbtn" id="back" hidden>← Меню</button><span class="spacer"></span>
@@ -431,6 +443,7 @@ input:focus{border-color:rgba(255,255,255,.55);box-shadow:none}
       <label class="mxrow"><span>Общая</span><input type="range" id="v_master" min="0" max="100" step="1"><b id="v_master_n"></b></label>
       <label class="mxrow"><span>Герои<small>звуки и реплики</small></span><input type="range" id="v_heroes" min="0" max="100" step="1"><b id="v_heroes_n"></b></label>
       <label class="mxrow"><span>Интерфейс<small>щелчки и эффекты</small></span><input type="range" id="v_ui" min="0" max="100" step="1"><b id="v_ui_n"></b></label>
+      <label class="mxrow"><span>Музыка<small>в меню, из Доты</small></span><input type="range" id="v_music" min="0" max="100" step="1"><b id="v_music_n"></b></label>
       <button class="mxmute" id="vmute">🔇 Без звука</button>
     </div>
   </div>
@@ -559,7 +572,7 @@ function markSeen(srcKey,hero,item){
 
 // ---------- Звуки интерфейса: синтез через Web Audio, без файлов
 // ---------- Громкость (микшер): общая × герои / интерфейс, плюс «без звука»
-const VOL=Object.assign({master:.8,heroes:1,ui:.7,muted:false},store.get('vol',{}));
+const VOL=Object.assign({master:.8,heroes:1,ui:.7,music:.35,muted:false},store.get('vol',{}));
 if(!store.get('vol',null)&&store.get('sfx',true)===false)VOL.ui=0; // раньше звуки интерфейса были выключены кнопкой
 const volUi=()=>VOL.muted?0:VOL.master*VOL.ui;
 const volHeroes=()=>VOL.muted?0:VOL.master*VOL.heroes;
@@ -597,11 +610,40 @@ const SFX={
 const drawMute=()=>{
   const m=VOL.muted?0:VOL.master;
   $('mute').textContent=m===0?'🔇':m<.34?'🔈':m<.67?'🔉':'🔊';
-  for(const k of ['master','heroes','ui']){$('v_'+k).value=Math.round(VOL[k]*100);$('v_'+k+'_n').textContent=Math.round(VOL[k]*100)+'%'}
+  for(const k of ['master','heroes','ui','music']){$('v_'+k).value=Math.round(VOL[k]*100);$('v_'+k+'_n').textContent=Math.round(VOL[k]*100)+'%'}
   $('vmute').textContent=VOL.muted?'🔊 Включить звук':'🔇 Без звука';$('vmute').classList.toggle('on',VOL.muted);
   $('mixer').classList.toggle('muted',VOL.muted);
 };
-function applyVolume(){audio.volume=volHeroes();store.set('vol',VOL);drawMute()}
+function applyVolume(){audio.volume=volHeroes();store.set('vol',VOL);drawMute();musicFade()}
+
+// ---------- Музыка главного меню Доты (assets/music, берётся из игры). Играет в меню и на итогах,
+// во время раунда плавно затихает, чтобы не мешать слушать звук; приглушается, пока звучит герой.
+const MUSIC=['ui_main_01','ui_main_02','ui_startup_01','ui_startup_02','ui_startup_03'].map(n=>`assets/music/${n}.mp3`);
+const music=new Audio();music.preload='auto';
+window.QUIZ_MUSIC=MUSIC;window.QUIZ_MUSIC_PLAYING=()=>!music.paused; // для самопроверки
+let musicOn=false,musicLevel=0,musicTimer=null,musicBroken=false;
+const volMusic=()=>VOL.muted?0:VOL.master*VOL.music;
+function nextTrack(){
+  const cur=music.getAttribute('src'),pool=MUSIC.filter(m=>m!==cur);
+  music.src=pool[Math.random()*pool.length|0];music.play().catch(()=>{});
+}
+music.addEventListener('ended',nextTrack);
+music.addEventListener('error',()=>{musicBroken=true}); // музыки нет (не собрана) — просто молчим
+function musicFade(){
+  clearInterval(musicTimer);
+  const want=musicOn&&!musicBroken&&volMusic()>0;
+  if(want&&music.paused){if(!music.getAttribute('src'))nextTrack();else music.play().catch(()=>{})}
+  musicTimer=setInterval(()=>{
+    const duck=audio.paused?1:.25,target=want?duck:0;
+    musicLevel+=Math.sign(target-musicLevel)*Math.min(.04,Math.abs(target-musicLevel));
+    music.volume=Math.min(1,volMusic()*musicLevel);
+    if(Math.abs(target-musicLevel)<.001){clearInterval(musicTimer);if(!want)music.pause()}
+  },50);
+}
+const setMusic=on=>{musicOn=on;musicFade()};
+// Браузер/телефон не дают включить звук до первого касания — тогда стартуем по первому нажатию
+document.addEventListener('pointerdown',()=>{if(musicOn&&music.paused)musicFade()},{capture:true});
+document.addEventListener('keydown',()=>{if(musicOn&&music.paused)musicFade()},{capture:true});
 let previewTimer=null;
 function previewHeroSound(){ // пример звука героя — только вне раунда, чтобы не сбить игру
   if(G&&$('game').classList.contains('on'))return;
@@ -611,9 +653,9 @@ function previewHeroSound(){ // пример звука героя — толь�
 }
 const toggleMixer=show=>{$('mixer').hidden=!show;$('mute').setAttribute('aria-expanded',show)};
 $('mute').addEventListener('click',()=>{SFX.init();SFX.select();toggleMixer($('mixer').hidden)});
-for(const k of ['master','heroes','ui']){
+for(const k of ['master','heroes','ui','music']){
   $('v_'+k).addEventListener('input',e=>{VOL[k]=e.target.value/100;if(VOL.muted&&VOL[k]>0)VOL.muted=false;applyVolume()});
-  $('v_'+k).addEventListener('change',()=>{if(k==='heroes')previewHeroSound();else SFX.ok()});
+  $('v_'+k).addEventListener('change',()=>{if(k==='heroes')previewHeroSound();else if(k!=='music')SFX.ok()});
 }
 $('vmute').addEventListener('click',()=>{VOL.muted=!VOL.muted;applyVolume();SFX.select()});
 document.addEventListener('pointerdown',e=>{if(!$('mixer').hidden&&!e.target.closest('#mixer,#mute'))toggleMixer(false)});
@@ -690,6 +732,7 @@ let records=store.get('records',{});
 // ---------- Плеер
 let G=null;
 const audio=new Audio();audio.preload='auto'; // один плеер на всю игру: браузер ограничивает их число
+audio.addEventListener('play',musicFade);audio.addEventListener('pause',musicFade); // музыка тише, пока звучит герой
 let curBtn=null; // кнопка ▶ в карточке героя, которая сейчас играет
 audio.onplay=()=>{$('play').classList.add('on');curBtn?.classList.add('on')};
 audio.onended=audio.onpause=()=>{$('play').classList.remove('on');curBtn?.classList.remove('on')};
@@ -705,6 +748,8 @@ function show(id){
   for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);
   $('back').hidden=id==='menu';
   $('foot').hidden=id==='game';
+  document.body.classList.toggle('in-menu',id==='menu'); // дымка — только в главном меню
+  setMusic(id!=='game');
 }
 const say=h=>{$('msg').innerHTML=h};
 

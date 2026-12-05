@@ -66,7 +66,7 @@ function selfTest(w) {
         await document.fonts.ready;
         const H = window.QUIZ_DATA?.heroes ?? [];
         const files = [...H.flatMap(h => [...h.abilities.map(a => a.file), ...h.voice.ru.map(l => l.file), ...h.voice.en.map(l => l.file)]),
-                       ...(window.QUIZ_DATA?.items ?? []).map(i => i.file)];
+                       ...(window.QUIZ_DATA?.items ?? []).map(i => i.file), ...(window.QUIZ_MUSIC ?? [])];
         const ctx = new OfflineAudioContext(1, 1, 44100);
         let bad = [];
         for (let i = 0; i < files.length; i += 16) {
@@ -85,6 +85,8 @@ function selfTest(w) {
           images: imgs.length, badImages: badImg,
           fontReaver: [...document.fonts].some(f => f.family.replace(/"/g,'') === 'Reaver' && f.status === 'loaded'),
           fontRadiance: [...document.fonts].some(f => f.family.replace(/"/g,'') === 'Radiance' && f.status === 'loaded'),
+          musicTracks: (window.QUIZ_MUSIC ?? []).length,
+          musicPlaying: !!window.QUIZ_MUSIC_PLAYING?.(),
           traitsHeroes: H.filter(h => h.traits?.year && h.traits?.race && h.traits?.positions?.length).length,
           menuCards: document.querySelectorAll('.card').length,
           storage,

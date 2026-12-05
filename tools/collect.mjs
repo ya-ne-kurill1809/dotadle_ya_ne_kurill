@@ -357,8 +357,19 @@ function pickAbilitySound(heroKey, soundSet, abName, def, events, overrides) {
 
 // ---------------------------------------------------------------- main
 
+// Музыка главного меню (стандартный музыкальный набор Доты) → assets/music/ (не в git)
+const MENU_MUSIC = ['ui_main_01', 'ui_main_02', 'ui_startup_01', 'ui_startup_02', 'ui_startup_03'];
+async function copyMenuMusic() {
+  const dst = join(ROOT, 'assets', 'music');
+  await mkdir(dst, { recursive: true });
+  const files = await extractFiles('en', MENU_MUSIC.map(n => `sounds/music/valve_dota_001/music/${n}.vsnd_c`));
+  for (const [p, f] of files) await copyFile(f, join(dst, basename(p).replace('.vsnd_c', extname(f))));
+  console.log(`Музыка меню: ${files.size} треков → assets/music/`);
+}
+
 async function main() {
   await copyGameFonts();
+  await copyMenuMusic();
   const gameDir = await extractScripts();
   const loc = kvParse(await readFile(join(gameDir, 'resource/localization/abilities_english.txt'), 'utf8')).lang?.Tokens ?? {};
   const aliasCfg = JSON.parse(await readFile(join(TOOLS, 'heroes.json'), 'utf8'));

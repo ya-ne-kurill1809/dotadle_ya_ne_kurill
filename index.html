@@ -354,7 +354,9 @@ button.b{font:700 16px var(--head);letter-spacing:2.5px;text-transform:uppercase
 #mixer,.hcard{background:linear-gradient(180deg,#2a323a,#171b20);border:1px solid var(--line2)}
 .mxtitle,.hcard h4{font-family:var(--head);color:#fff;letter-spacing:2px}
 .mxrow span{font-family:var(--text);font-weight:600}
-.mxrow input{accent-color:var(--red)}
+.mxrow{grid-template-columns:118px 1fr 46px}
+/* Ползунки: без отступов и рамки общего поля ввода — иначе 0% и 100% не у краёв */
+.mxrow input{accent-color:var(--red);padding:0;margin:0;border:0;background:none;box-shadow:none;height:22px}
 
 /* Кнопка звука — тонкое светлое кольцо, красное при проигрывании */
 .play{background:radial-gradient(circle at 50% 35%,#2b333b,#12161a 72%);box-shadow:0 10px 40px rgba(0,0,0,.5)}
@@ -459,7 +461,6 @@ input:focus{border-color:rgba(255,255,255,.55);box-shadow:none}
     <div class="group"><h2>Отдельный режим</h2><div class="cards" id="traitCard"></div></div>
     <div class="info" id="info"></div>
     <div class="row">
-      <button class="b skip" id="openHeroes" style="flex:0 0 34%">📖 Герои</button>
       <button class="b go" id="start">Играть</button>
     </div>
   </div>
@@ -644,6 +645,8 @@ const setMusic=on=>{musicOn=on;musicFade()};
 // Браузер/телефон не дают включить звук до первого касания — тогда стартуем по первому нажатию
 document.addEventListener('pointerdown',()=>{if(musicOn&&music.paused)musicFade()},{capture:true});
 document.addEventListener('keydown',()=>{if(musicOn&&music.paused)musicFade()},{capture:true});
+// Приложение свернули (телефон: вышли на рабочий стол) — музыка не должна играть в фоне
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInterval(musicTimer);music.pause();musicLevel=0}else musicFade()});
 let previewTimer=null;
 function previewHeroSound(){ // пример звука героя — только вне раунда, чтобы не сбить игру
   if(G&&$('game').classList.contains('on'))return;
@@ -761,7 +764,7 @@ function drawMenu(){
   $('srcCards').innerHTML=Object.entries(SOURCES).map(([k,o])=>card('src',k,o,k===cfg.src)).join('');
   $('ruleCards').innerHTML=Object.entries(RULES).map(([k,o])=>card('rule',k,o,k===cfg.rule,isT?'':recText(srcKey(cfg.src),k))).join('');
   const tr=records['traits'];
-  $('traitCard').innerHTML=`<button class="card wide${isT?' sel':''}" style="--c:${TRAITS.color}" data-src="traits" aria-pressed="${isT}"><span class="ico">${TRAITS.ico}</span><span><b>${TRAITS.label}<span class="new">NEW</span></b><small>${TRAITS.desc}</small></span><span class="rec">${tr?'🏆 '+tr.score+' '+plural(tr.score,'попытка','попытки','попыток'):''}</span></button>`;
+  $('traitCard').innerHTML=`<button class="card wide${isT?' sel':''}" style="--c:${TRAITS.color}" data-src="traits" aria-pressed="${isT}"><span class="ico">${TRAITS.ico}</span><span><b>${TRAITS.label}</b><small>${TRAITS.desc}</small></span><span class="rec">${tr?'🏆 '+tr.score+' '+plural(tr.score,'попытка','попытки','попыток'):''}</span></button>`;
   $('rulesGroup').hidden=isT;
   const L=LANGS[cfg.src];$('langBox').hidden=!L;
   if(L){$('langLabel').textContent=L.label;$('langSeg').innerHTML=L.opts.map(([v,t])=>`<button data-l="${v}" class="${cfg[L.key]===v?'on':''}">${t}</button>`).join('')}
@@ -811,6 +814,8 @@ function round(){
     $('inp').value='';$('inp').disabled=false;$('go').textContent='Ответить';$('skip').style.display='';focusInput($('inp'));
     say(item.text?'Кто это сказал?':'Звук можно включать сколько угодно раз.');
   }
+  // Звук героев выключен в микшере — без него угадывать нечего
+  if(!item.text&&volHeroes()===0)say('<span class="bad">Звук героев выключен.</span> Включи его в микшере — кнопка 🔊 вверху справа.');
 }
 function meta(){
   if(G.mode==='traits'){$('meta').innerHTML=`Попыток: <b>${G.guesses.length}</b>`;return}
@@ -1022,6 +1027,8 @@ function comment(){
   const s=G.score,r=G.rule;
   if(r.endless)return s>=25?'Легенда. Ты точно не подсматриваешь?':s>=15?'Мощная серия!':s>=7?'Хорошо идёшь.':s>=1?'Для разогрева сойдёт.':'Первый же герой подвёл.';
   const p=s/maxScore(r);
+  if(G.src===SOURCES.quote) // цитаты — текст без звука, «слух» тут ни при чём
+    return p>=.9?'Знаешь каждую фразу. Ты точно не сценарист Доты?':p>=.7?'Мощно, героев узнаёшь с полуслова.':p>=.4?'Неплохо, но есть куда расти.':'Похоже, героев ты больше слушаешь, чем читаешь.';
   return p>=.9?'Ухо Божье. Тебя в кастеры.':p>=.7?'Мощно, слышишь Доту насквозь.':p>=.4?'Неплохо, но есть куда расти.':'Кажется, кто-то играет без звука.';
 }
 
@@ -1128,7 +1135,6 @@ function heroCard(id){
   $('hdlg').hidden=false;SFX.select();$('hdlg').querySelector('[data-close]').focus();
 }
 function closeCard(){if($('hdlg').hidden)return;$('hdlg').hidden=true;audio.pause();curBtn=null}
-$('openHeroes').addEventListener('click',openHeroes);
 $('openHeroesTop').addEventListener('click',openHeroes);
 $('hclose').addEventListener('click',()=>{SFX.click();closeHeroes()});
 $('hpanel').addEventListener('click',e=>{if(e.target===$('hpanel')){SFX.click();closeHeroes()}});
@@ -1185,8 +1191,7 @@ if(CapApp){
   CapApp.addListener('pause',()=>audio.pause());
 }
 
-applyVolume();drawMenu();
-}
+applyVolume();drawMenu();}
 </script>
 </body>
 </html>

@@ -48,9 +48,9 @@
 - `tools/positions.json` — позиции героя 1–5 (Керри, Мидер, Хардлейн, Саппорт, Хард саппорт), тоже вручную.
 - `tools/collect-ow.mjs` — сборщик Overwatch: всё берёт из установленной игры через DataTool (github.com/overtools/OWLib, `toolchain-release.zip` распаковать в `tools/datatool/`). Первый запуск распаковывает озвучку (~6 минут).
 - `tools/ow_heroes.json` — прозвища, раса и родина героев Overwatch (вручную); год выхода — в `YEARS` внутри сборщика.
-- Звуки выстрелов и способностей Overwatch в файлах игры без названий, поэтому они размечены на слух:
-  `node tools/ow-sfx.mjs` распаковывает игровые звуки героев (~30 минут), `node tools/label-ow.mjs` открывает страницу разметки
-  (http://localhost:5180, с телефона — по адресу из консоли), результат — `tools/ow_sounds.json`; затем `npm run collect-ow`.
+- Звуки выстрелов и способностей Overwatch: `node tools/ow-sfx.mjs` распаковывает игровые звуки героев (~30 минут, один раз),
+  затем `npm run collect-ow`. Какой звук чей, сборщик определяет сам (`tools/ow-sounds.mjs`): надстройка `tools/ow-hook/OwSounds.cs`
+  читает через библиотеки DataTool игровые скрипты способностей и эффекты, на которые они ссылаются. Компилятор C# штатный в Windows.
 - `tools/ow_music.json` (необязательный) — список треков из `tools/cache/ow/music` для музыки меню Overwatch.
 - `tools/hero_years.json` — год выхода, если его нет на вики (новые герои).
 - `tools/ability_sounds.json` — (необязательно) ручная привязка способность → звуковое событие, если автоматика ошиблась.

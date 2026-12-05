@@ -745,7 +745,7 @@ const itemInfo=i=>[i.ru&&i.ru!==i.name?i.ru:'',i.cost?i.cost+' золота':'',
 const skillInfo=a=>[a.target+(a.channel?', канал':''),a.dmg?a.dmg+' урон':'',...a.tags.slice(0,3)].filter(Boolean).join(' · ');
 // Порядок = порядок в меню: сначала угадываем героя, потом саму способность и предмет
 const ultName=h=>h.abilities.find(a=>a.ult)?.name;
-// Overwatch: звуки выстрела/удара и способностей размечены на слух (tools/label-ow.mjs) — в режимах только размеченные герои
+// Overwatch: звуки выстрела/удара и способностей привязаны по игровым скриптам (tools/ow-sounds.mjs) — в режимах только герои, у кого звук нашёлся
 const SOURCES=OW?{
   voice:{label:'По реплике',desc:'Голос героя: русский, английский или оба',title:'по реплике',ico:'🗣️',color:'#3ddcb4',
     items:h=>voiceItems(h,cfg.vlang)},
@@ -853,7 +853,7 @@ $('langSeg').addEventListener('click',e=>{const b=e.target.closest('[data-l]'),L
 function start(){
   const pool=poolFor(cfg.src);
   if(!pool.length){$('info').innerHTML=OW&&['shot','skill'].includes(cfg.src)
-    ?'<span class="bad">Звуки ещё не размечены.</span> Разметка: <b>node tools/label-ow.mjs</b>, затем <b>npm run collect-ow</b>.'
+    ?'<span class="bad">Звуков пока нет.</span> Распаковка: <b>node tools/ow-sfx.mjs</b>, затем <b>npm run collect-ow</b>.'
     :'<span class="bad">Нет данных. Запусти <b>npm run collect</b> в папке игры.</span>';return}
   SFX.start();
   if(cfg.src==='traits'){startTraits(pool);return}

@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
+import { autoSounds } from './ow-sounds.mjs';
 
 const run = promisify(execFile);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -264,13 +265,16 @@ async function main() {
     h.similar = heroes.filter(x => x !== h && x.traits.subrole === h.traits.subrole).map(x => x.id);
   }
 
-  // Звуки выстрела/удара и способностей — по разметке на слух (tools/ow_sounds.json, страница tools/label-ow.mjs).
-  // Сами звуки распаковывает tools/ow-sfx.mjs в tools/cache/ow/sfx/<герой>/<группа>/.
-  const labelsFile = process.env.OW_SOUNDS || join(ROOT, 'tools', 'ow_sounds.json');
-  const labels = exists(labelsFile) ? JSON.parse(await readFile(labelsFile, 'utf8')) : {};
+  // Звуки выстрела/удара и способностей: распаковывает tools/ow-sfx.mjs (tools/cache/ow/sfx/<герой>/<группа>/),
+  // какой звук чей — определяет tools/ow-sounds.mjs по игровым скриптам способностей.
+  let auto = {};
+  if (exists(join(CACHE, 'sfx'))) auto = await autoSounds();
+  else console.warn('! нет tools/cache/ow/sfx — режимы «По выстрелу» и «Способность по звуку» будут пустыми (node tools/ow-sfx.mjs)');
   let nSfx = 0;
   for (const h of heroes) {
-    const L = labels[h.id] ?? {};
+    const A = auto[h.id] ?? { abilities: {} };
+    const L = { weapon: A.weapon };
+    for (const a of h.abilities) L[a.key] = A.abilities[a.en];
     const copyGroup = async (key, group) => {
       if (!group || group === 'none') return null;
       const src = join(CACHE, 'sfx', h.id, group);
@@ -290,7 +294,7 @@ async function main() {
       if (af) { a.files = af; a.file = af[0]; }
     }
   }
-  console.log(`Звуки по разметке: ${Object.keys(labels).length} героев, ${nSfx} файлов`);
+  console.log(`Звуки: выстрел у ${heroes.filter(h => h.weapon).length} героев, способностей со звуком ${heroes.reduce((n, h) => n + h.abilities.filter(a => a.files).length, 0)}, файлов ${nSfx}`);
 
   // Музыка главного меню (если распакована: DataTool extract-music)
   const music = await copyMenuMusic();

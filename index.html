@@ -237,6 +237,7 @@ button.b:active{transform:scale(.98)}
 .hhead{display:flex;gap:18px;align-items:flex-start}
 .hhead img{width:142px;height:188px;object-fit:cover;border-radius:12px;flex:none;box-shadow:0 0 0 2px var(--c),0 10px 30px color-mix(in srgb,var(--c) 30%,transparent)}
 .hhead h2{font:800 26px var(--head);text-transform:uppercase;margin:4px 0 8px;letter-spacing:.5px}
+.hru{color:var(--mute);font-size:15px;margin:-6px 0 10px}
 .badges{display:flex;flex-wrap:wrap;gap:6px}
 .badge{background:var(--glass2);border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:13px;font-weight:700}
 .badge b{color:var(--mute);font-weight:700;margin-right:4px}
@@ -363,6 +364,8 @@ const $=id=>document.getElementById(id);
 const norm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[\s\-'’._]/g,'');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const keys=h=>[h.name,h.id,...h.aliases];
+// Русское название героя мелкой строкой под английским (если оно отличается не только буквами)
+const ruName=h=>h.ru&&h.ru.toLowerCase()!==h.name.toLowerCase()?`<small class="hn">${esc(h.ru)}</small>`:'';
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const byId=new Map(ALL.map(h=>[h.id,h]));
 // Сенсорный экран (телефон): не открываем клавиатуру сами и не пишем про клавиши
@@ -663,7 +666,7 @@ function skillCandidates(s){
   const ranked=shuffle(G.pool.filter(x=>x!==s&&x.short!==s.short)).sort((p,q)=>sc(q)-sc(p));
   return shuffle(ranked.slice(0,8)).slice(0,3);
 }
-const optLabel=o=>o.skill?`<span>${esc(o.name)}<small class="hn">${esc(o.hero.name)}</small></span>`:`<span>${esc(o.name)}</span>`;
+const optLabel=o=>o.skill?`<span>${esc(o.name)}<small class="hn">${esc(o.hero.name)}</small></span>`:`<span>${esc(o.name)}${ruName(o)}</span>`;
 function drawChoices(){
   const h=G.q.hero;
   const others=h.skill?skillCandidates(h):choiceCandidates(h);
@@ -688,7 +691,7 @@ function finish(ok,pts){
   const over=(G.rule.endless&&!ok)||(G.rule.rounds&&G.r+1>=G.rule.rounds);
   if(ok){SFX.ok();flash('ok');confetti(36)}else{SFX.bad();flash('bad')}
   say((ok?`<span class="good">Верно! +${pts}</span>`:`<span class="bad">${G.rule.endless?'Ошибка — серия окончена.':'Мимо.'}</span>`)
-    +`<div class="reveal">${h.icon?`<img src="${h.icon}" alt=""${h.skill?' class="sq"':''}>`:''}<div><div class="nm">${esc(h.name)}</div>${item.info?item.info:''}</div></div>`);
+    +`<div class="reveal">${h.icon?`<img src="${h.icon}" alt=""${h.skill?' class="sq"':''}>`:''}<div><div class="nm">${esc(h.name)}</div>${h.skill?'':ruName(h)}${item.info?item.info:''}</div></div>`);
   meta();
   const label=over?'Итоги':'Дальше';
   if(G.rule.choices){$('next').hidden=false;$('next').textContent=label;$('next').focus()}
@@ -763,7 +766,7 @@ function traitsOver(ok){
   if(ok){SFX.ok();flash('ok');confetti(70)}else{SFX.bad();flash('bad')}
   const n=G.guesses.length;
   say((ok?`<span class="good">Угадал за ${n} ${plural(n,'попытку','попытки','попыток')}!</span>`:'<span class="bad">Сдался.</span>')
-    +`<div class="reveal">${h.icon?`<img src="${h.icon}" alt="">`:''}<div><div class="nm">${esc(h.name)}</div><small>${esc(h.traits.race)} · ${esc(h.traits.attr)} · ${h.traits.year}</small></div></div>`);
+    +`<div class="reveal">${h.icon?`<img src="${h.icon}" alt="">`:''}<div><div class="nm">${esc(h.name)}</div>${ruName(h)}<small>${esc(h.traits.race)} · ${esc(h.traits.attr)} · ${h.traits.year}</small></div></div>`);
 }
 
 function end(){
@@ -812,7 +815,7 @@ function showSug(){
   }
   const used=G?.mode==='traits'?G.guesses:[];
   const out=ALL.filter(h=>keys(h).some(a=>norm(a).startsWith(n))).sort((a,b)=>used.includes(a)-used.includes(b));
-  G.sel=-1;$('sug').innerHTML=out.slice(0,6).map(h=>`<div data-name="${esc(h.name)}"${used.includes(h)?' class="used"':''}>${h.mini?`<img src="${h.mini}" alt="">`:''}<span>${esc(h.name)}</span></div>`).join('');
+  G.sel=-1;$('sug').innerHTML=out.slice(0,6).map(h=>`<div data-name="${esc(h.name)}"${used.includes(h)?' class="used"':''}>${h.mini?`<img src="${h.mini}" alt="">`:''}<span>${esc(h.name)}${ruName(h)}</span></div>`).join('');
 }
 $('sug').addEventListener('mousedown',e=>{const d=e.target.closest('[data-name]');if(d){e.preventDefault();$('inp').value=d.dataset.name;hideSug();answer()}});
 $('inp').addEventListener('input',showSug);
@@ -887,7 +890,7 @@ function heroCard(id){
   $('hdlg').innerHTML=`<div class="hcard" style="--c:${c}" role="dialog" aria-label="${esc(h.name)}">
     <button class="iconbtn x" data-close>✕</button>
     <div class="hhead"><img src="${h.portrait||h.icon}" alt="">
-      <div><h2>${esc(h.name)}</h2><div class="badges">
+      <div><h2>${esc(h.name)}</h2>${h.ru?`<div class="hru">${esc(h.ru)}</div>`:''}<div class="badges">
         ${badge('Атрибут',t.attr)}${badge('Атака',t.attack)}${badge('Сложность',t.complexity?'★'.repeat(t.complexity):'')}
         ${badge('Позиции',(t.positions||[]).join(', '))}${badge('Раса',t.race)}${badge('Пол',t.gender)}${badge('Вышел',t.year?String(t.year):'')}
       </div></div></div>

@@ -195,7 +195,7 @@ async function wikiParse(base, page) {
 async function wikiHeroInfo(heroes) {
   const cache = join(CACHE, 'wiki_info.json');
   const info = (!REFRESH && await exists(cache)) ? JSON.parse(await readFile(cache, 'utf8')) : {};
-  const todo = heroes.filter(h => !info[h.id]);
+  const todo = heroes.filter(h => info[h.id]?.v !== 2); // v2: + прозвища, имя и титул героя
   for (let i = 0; i < todo.length; i += 40) {
     const part = todo.slice(i, i + 40);
     const j = await getJson(`https://dota2.fandom.com/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&format=json&formatversion=2&redirects=1&titles=${encodeURIComponent(part.map(h => h.name).join('|'))}`);
@@ -207,7 +207,11 @@ async function wikiHeroInfo(heroes) {
       const h = part.find(x => x.name === t);
       const c = p.revisions?.[0]?.slots?.main?.content ?? '';
       const rel = c.match(/\|\s*releasedate\s*=\s*(\d{4})-(\d\d)-(\d\d)/);
-      if (h) info[h.id] = { release: rel ? `${rel[1]}-${rel[2]}-${rel[3]}` : null };
+      // Первые поля карточки героя: alias (CM, Rylai, Wolf), name (настоящее имя), title (Butcher)
+      const field = k => (c.match(new RegExp(`\\|\\s*${k}\\s*=\\s*([^\\n|]*)`)) ?? [])[1]?.trim() ?? '';
+      const clean = s => s.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/<[^>]+>|\{\{[^}]*\}\}|''+/g, '').trim();
+      const aliases = [...field('alias').split(','), field('name'), field('title')].map(clean).filter(s => s && s.length >= 2 && s.length <= 30);
+      if (h) info[h.id] = { v: 2, release: rel ? `${rel[1]}-${rel[2]}-${rel[3]}` : null, aliases };
     }
   }
   await mkdir(CACHE, { recursive: true });
@@ -551,15 +555,26 @@ async function main() {
   for (const [id, msg] of missingSound) if (heroes.some(h => h.id === id)) report.info.push(msg);
   if (shared.length) report.info.push(`Убраны способности с чужим звуком (${shared.length}):\n    ` + shared.join('\n    '));
 
+  // Прозвища: ручные (tools/heroes.json: русское название + сленг) и с вики (alias, настоящее имя, титул).
+  // Прозвище с вики, которое совпадает с именем или прозвищем другого героя, выкидываем.
+  const cfgOf = h => aliasCfg.find(a => a.name.toLowerCase() === h.name.toLowerCase()) ?? {};
+  const aliasOwners = new Map();
+  const addAlias = (id, a) => { const k = norm(a); if (!k) return; if (!aliasOwners.has(k)) aliasOwners.set(k, new Set()); aliasOwners.get(k).add(id); };
+  for (const h of all) { const c = cfgOf(h); [h.name, h.id, c.ru, ...(c.aliases ?? []), ...(wikiInfo[h.id]?.aliases ?? [])].filter(Boolean).forEach(a => addAlias(h.id, a)); }
+  const wikiAliases = h => (wikiInfo[h.id]?.aliases ?? []).filter(a => aliasOwners.get(norm(a))?.size === 1 && norm(a) !== norm(h.name));
+
   for (const [n, h] of heroes.entries()) {
     process.stdout.write(`[${n + 1}/${heroes.length}] ${h.name}... `);
     const dir = `assets/heroes/${h.id}`;
-    const cfg = aliasCfg.find(a => a.name.toLowerCase() === h.name.toLowerCase());
-    const aliases = cfg?.aliases ?? [];
-    // Слова, которые выдают героя: имя, id, прозвища и русская транслитерация имени
+    const cfg = cfgOf(h);
+    const manual = [cfg.ru, ...(cfg.aliases ?? [])].filter(Boolean);
+    const aliases = [...new Map([...manual, ...wikiAliases(h)].map(a => [norm(a), a])).values()];
+    // Слова, которые выдают героя: имя, id, русская транслитерация имени и прозвища.
+    // Прозвища — только от 4 букв: короткие («маг») вырезали бы все фразы со словом «магия».
     // («Tinker» → «тинке», ловит и «Тинкер», и «Тинкера»)
     const ruStems = h.name.split(/[\s\-']+/).filter(w => w.length >= 4).map(w => translit(w)).map(w => w.length > 5 ? w.slice(0, -1) : w);
-    const leaks = [h.name, ...h.name.split(' '), h.id, ...aliases, ...ruStems].map(norm).filter(s => s.length >= 3);
+    const leaks = [...h.name.split(' '), h.name, h.id, ...ruStems].map(norm).filter(s => s.length >= 3)
+      .concat(aliases.map(norm).filter(s => s.length >= 4));
 
     const abilities = abilitiesOf.get(h.id).map(({ src, iconSrc, ...a }) => ({
       ...a,
@@ -599,6 +614,7 @@ async function main() {
     const hero = {
       id: h.id,
       name: h.name,
+      ru: cfg.ru ?? null, // русское название, как героя называют в комьюнити
       aliases,
       similar: (h.def.SimilarHeroes ?? '').split(',').map(x => byHeroId.get(x.trim())).filter(Boolean),
       icon: need('en', `panorama/images/heroes/${h.key}_png.vtex_c`, `${dir}/icon`),

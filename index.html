@@ -264,11 +264,163 @@ body{-webkit-tap-highlight-color:transparent}
   .htile:hover img{filter:saturate(.85) brightness(.9);transform:none}
   .choice kbd{display:none}
 }
+/* ===== Тема «как сайт dota2.com»: шрифты Reaver/Radiance из игры, сине-серый градиент,
+   плоские элементы без скруглений, один акцент — красная полоска ===== */
+@font-face{font-family:Reaver;font-weight:600;font-display:swap;src:url(assets/game-fonts/reaver-semibold.otf)}
+@font-face{font-family:Reaver;font-weight:700;font-display:swap;src:url(assets/game-fonts/reaver-bold.otf)}
+@font-face{font-family:Reaver;font-weight:900;font-display:swap;src:url(assets/game-fonts/reaver-black.otf)}
+@font-face{font-family:Radiance;font-weight:400;font-display:swap;src:url(assets/game-fonts/radiance-regular.otf)}
+@font-face{font-family:Radiance;font-weight:600;font-display:swap;src:url(assets/game-fonts/radiance-semibold.otf)}
+@font-face{font-family:Radiance;font-weight:700 900;font-display:swap;src:url(assets/game-fonts/radiance-bold.otf)}
+:root{
+  --head:Reaver,Montserrat,Georgia,serif;--text:Radiance,Nunito,system-ui,sans-serif;
+  --bg:#13171c;--ink:#ffffff;--mute:#8e9aa8;--soft:#bcc6d1;
+  --glass:rgba(0,0,0,.28);--glass2:rgba(255,255,255,.06);--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.22);
+  --gold:#e0533a;--gold2:#b8321f;--red:#e0533a;--radiant:#6f9a4c;--dire:#b0503f;
+  --cg:#4d7236;--cy:#94773a;--cr:#7c3a30;
+  --r:0px;
+}
+body{font-family:var(--text);color:var(--ink);
+  background:
+    linear-gradient(118deg,transparent 38%,rgba(255,255,255,.045) 48%,transparent 58%),
+    linear-gradient(180deg,#3a4550 0%,#262e36 26%,#181d22 55%,#13171c 100%);
+  background-attachment:fixed}
+html{background:#13171c}
+/* Размытый портрет героя в шапке, как арт на dota2.com */
+#bgh{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#bgh i{position:absolute;left:50%;top:-8vh;transform:translateX(-50%);width:min(110vw,900px);height:min(70vh,620px);background:center/cover no-repeat;opacity:.2;filter:blur(24px) saturate(.55);
+  -webkit-mask:linear-gradient(180deg,#000 20%,transparent 90%);mask:linear-gradient(180deg,#000 20%,transparent 90%)}
+#bgh::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 50%,rgba(19,23,28,.7))}
+.spark{width:2px;height:2px}
+#fx{opacity:.3}
+
+/* Заголовки — Reaver, белые, с разрядкой; под подзаголовком красная полоска, как активный пункт меню сайта */
+h1{font-family:var(--head);font-weight:700;letter-spacing:2px;background:none;color:#fff;-webkit-text-fill-color:#fff;filter:none;text-shadow:0 2px 12px rgba(0,0,0,.45)}
+h1 span{font-family:var(--text);font-size:.34em;font-weight:600;letter-spacing:5px;background:none;color:var(--soft);-webkit-text-fill-color:var(--soft);filter:none;text-shadow:none;margin-top:10px}
+h1 span::after{content:'';display:block;width:56px;height:3px;background:var(--red);margin:10px auto 0}
+.meta{color:var(--mute);font:600 12px var(--text);letter-spacing:4px}
+.meta b{color:#fff}
+.group h2{font:700 15px var(--head);letter-spacing:2px;color:#fff;display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.group h2::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+.seglabel{font:600 12px var(--text);letter-spacing:2px;text-transform:uppercase;color:var(--mute)}
+
+/* Плоские панели без скруглений */
+.card,.choice,.reveal,#log,.quote,.pitem,.badge,.seg,.chips,.sug,input,button.b,.iconbtn,.mxmute,#mixer,.hcard,.htile,.tc,.try,kbd,.pbtn,.newrec{border-radius:0}
+.card,.choice,.reveal,#log,.pitem{background:var(--glass);border:1px solid var(--line);box-shadow:none}
+.card::before{display:none}
+.card{transition:background .15s,border-color .15s}
+.card b{font:700 15px var(--head);letter-spacing:1px;text-transform:uppercase;color:#e9edf1}
+.srcs .card b{font-size:14px}
+.card small{font-family:var(--text);font-size:12.5px;color:var(--mute)}
+.card .ico{filter:grayscale(1) brightness(1.3);opacity:.55}
+.card.sel .ico,.card:hover .ico{filter:grayscale(.2);opacity:.95}
+.card:hover{transform:none;background:rgba(255,255,255,.06);border-color:var(--line2)}
+.card.sel{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.35);box-shadow:inset 0 -3px 0 var(--red)}
+.card.sel b{color:#fff}
+.card .rec{color:var(--soft);font-family:var(--text)}
+.card .new{background:var(--red);color:#fff;border:0;border-radius:0;font:700 10px var(--text);letter-spacing:1.5px;padding:2px 6px}
+
+/* Переключатели — скошенные плашки, как фильтры «Атрибут / Сложность» на сайте */
+.seg,.chips{background:none;border:0;padding:0;gap:6px}
+.seg button,.chips button{position:relative;isolation:isolate;border-radius:0;font:600 12px var(--text);letter-spacing:1.5px;text-transform:uppercase;color:var(--soft);padding:7px 16px;background:none}
+.seg button::before,.chips button::before{content:'';position:absolute;inset:0;z-index:-1;transform:skewX(-14deg);background:rgba(255,255,255,.08);transition:background .15s}
+.seg button:hover::before,.chips button:hover::before{background:rgba(255,255,255,.16)}
+.seg button.on,.chips button.on{color:#13171c;background:none;box-shadow:none}
+.seg button.on::before,.chips button.on::before{background:#d6dde4}
+
+/* Кнопки: главная — красная, как акцент сайта; остальные — контур или просто текст */
+button.b{font:700 16px var(--head);letter-spacing:2.5px;text-transform:uppercase;min-height:52px}
+.go{background:linear-gradient(180deg,#8e3a2c,#6a2a20);color:#f1e9e6;border:1px solid rgba(224,83,58,.45)!important;box-shadow:0 4px 14px rgba(0,0,0,.3);text-shadow:0 1px 1px rgba(0,0,0,.4)}
+.go:hover{filter:brightness(1.15)}
+.skip{background:none;border:1px solid var(--line2)!important;color:var(--soft);box-shadow:none}
+.skip:hover{background:rgba(255,255,255,.06);color:#fff;border-color:rgba(255,255,255,.45)!important}
+.iconbtn{background:none;border:0;color:var(--soft);font:700 13px var(--head);letter-spacing:2px;text-transform:uppercase;padding:7px 8px;box-shadow:none;border-bottom:2px solid transparent}
+.iconbtn:hover{background:none;color:#fff;border-bottom-color:var(--red)}
+.mxmute{background:none;border:1px solid var(--line2);color:var(--soft);font-family:var(--text)}
+.mxmute:hover{color:#fff}
+.mxmute.on{background:rgba(224,83,58,.2);border-color:var(--red);color:#fff}
+#mixer,.hcard{background:linear-gradient(180deg,#2a323a,#171b20);border:1px solid var(--line2)}
+.mxtitle,.hcard h4{font-family:var(--head);color:#fff;letter-spacing:2px}
+.mxrow span{font-family:var(--text);font-weight:600}
+.mxrow input{accent-color:var(--red)}
+
+/* Кнопка звука — тонкое светлое кольцо, красное при проигрывании */
+.play{background:radial-gradient(circle at 50% 35%,#2b333b,#12161a 72%);box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.play::before{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.12));padding:2px;inset:-2px}
+.play svg{fill:#fff;filter:none}
+.play.on{box-shadow:0 10px 40px rgba(0,0,0,.5),0 0 40px rgba(224,83,58,.3)}
+.play.on::before{background:conic-gradient(var(--red),rgba(255,255,255,.7),var(--red) 40%,rgba(255,255,255,.1) 60%,var(--red))}
+.quote{background:var(--glass);border:1px solid var(--line);border-left:3px solid var(--red);box-shadow:none;font:400 clamp(19px,4.4vw,23px)/1.45 var(--text);font-style:italic}
+
+/* Попытки */
+.try{height:4px;background:rgba(255,255,255,.12);box-shadow:none}
+.try.x{background:var(--dire);box-shadow:none}
+.try.ok{background:var(--radiant);box-shadow:none}
+
+/* Ввод и подсказки */
+input{background:rgba(0,0,0,.35);border:1px solid var(--line2);font:600 19px var(--text);box-shadow:none}
+input:focus{border-color:rgba(255,255,255,.55);box-shadow:none}
+.sug{background:#1f252b;border-color:var(--line2)}
+.sug div{font-weight:600;border-left:3px solid transparent}
+.sug div:hover,.sug div.a{background:rgba(255,255,255,.07);color:#fff;border-left-color:var(--red)}
+
+.choice{font:700 14px var(--head);letter-spacing:1px;text-transform:uppercase}
+.choice small{font-family:var(--text);text-transform:none;letter-spacing:0}
+.choice:hover:not(:disabled){transform:none;border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.06)}
+.choice.ok{border-color:var(--radiant);background:rgba(111,154,76,.16);box-shadow:none}
+.choice.x{border-color:var(--dire);background:rgba(176,80,63,.16)}
+.choice img{border-radius:0}
+.reveal img{border-radius:0;border:1px solid rgba(255,255,255,.3);box-shadow:none}
+.reveal .nm{font:700 18px var(--head);letter-spacing:1px;text-transform:uppercase;color:#fff}
+.msg b{color:#fff}
+.bad{color:#d97a66}.good{color:#9cc07a}
+#flash.ok{background:radial-gradient(circle,transparent 50%,rgba(111,154,76,.18))}
+#flash.bad{background:radial-gradient(circle,transparent 50%,rgba(176,80,63,.2))}
+
+/* Признаки */
+.tc{border-color:rgba(0,0,0,.35);box-shadow:none;font-family:var(--text);font-weight:700}
+.tc.g{background:var(--cg)}
+.tc.y{background:var(--cy);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.tc.r{background:var(--cr)}
+.tc.hero{background:var(--glass)}
+/* Иконка героя целиком (16:9); на узком экране — квадратная мини-иконка */
+.tgrid{grid-template-columns:84px repeat(7,minmax(60px,1fr));min-width:540px}
+.tc.hero img.big{width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:0}
+.tc.hero img.sm{display:none}
+@media (max-width:560px){
+  .tgrid{grid-template-columns:36px repeat(7,minmax(0,1fr));min-width:0}
+  .tc.hero img.big{display:none}
+  .tc.hero img.sm{display:block;width:30px;height:30px}
+}
+.th{font-family:var(--text);font-weight:600;letter-spacing:1px}
+
+/* Итоги */
+.score{font-family:var(--head);background:none;color:#fff;-webkit-text-fill-color:#fff;filter:none;text-shadow:0 3px 14px rgba(0,0,0,.5)}
+.rank{font-family:var(--head);letter-spacing:1px}
+.newrec{background:var(--red);color:#fff;font-family:var(--head);animation:none}
+#log li{border-bottom-color:rgba(255,255,255,.05)}
+
+/* Список героев */
+#hpanel{background:rgba(19,23,28,.97)}
+.hptitle{font-family:var(--head);color:#fff;letter-spacing:3px}
+.hsec h3{font-family:var(--head);letter-spacing:2px}
+.htile{box-shadow:none}
+.htile span{font:700 10px var(--head);letter-spacing:.8px}
+.htile:hover,.htile:focus-visible{box-shadow:0 0 0 2px #fff,0 10px 30px rgba(0,0,0,.6)}
+.htile:hover span,.htile:focus-visible span{color:#fff}
+.hhead img{border-radius:0}
+.hhead h2{font-family:var(--head);letter-spacing:1px}
+.badge{background:none;border-color:var(--line2);font-family:var(--text)}
+.pbtn{background:none;border:1px solid var(--line2);color:#fff}
+.pbtn:hover{border-color:var(--red)}
+.pitem .ult{border-radius:0}
+.foot{color:#6c7784;font-family:var(--text)}.foot a{color:#8e9aa8}
+@media (hover:none){.card:hover{background:var(--glass);border-color:var(--line)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#fx{display:none}}
 </style>
 </head>
 <body>
-<div id="fx"></div><div id="flash"></div><div id="confetti"></div>
+<div id="bgh"><i id="bghi"></i></div><div id="fx"></div><div id="flash"></div><div id="confetti"></div>
 <div class="wrap">
   <div class="top">
     <button class="iconbtn" id="back" hidden>← Меню</button><span class="spacer"></span>
@@ -470,8 +622,10 @@ document.addEventListener('pointerdown',()=>SFX.init(),{capture:true});
 document.addEventListener('keydown',()=>SFX.init(),{capture:true});
 
 // ---------- Визуальные эффекты
-(()=>{const fx=$('fx'),cols=['#f5c451','#3ddc84','#ff4d4d','#ff9f1c'];let s='';
-  for(let i=0;i<26;i++)s+=`<span class="spark" style="left:${Math.random()*100}%;background:${cols[i%4]};box-shadow:0 0 8px ${cols[i%4]};--dx:${(Math.random()*120-60)|0}px;animation-duration:${9+Math.random()*10}s;animation-delay:${-Math.random()*18}s"></span>`;
+// Фон: портрет случайного героя (как герой на главном экране Доты)
+(()=>{const hs=ALL.filter(h=>h.portrait);if(hs.length)$('bghi').style.backgroundImage=`url("${hs[Math.random()*hs.length|0].portrait}")`})();
+(()=>{const fx=$('fx'),cols=['#e8a34a','#d6b26a','#c9643a','#f0c987'];let s='';
+  for(let i=0;i<16;i++)s+=`<span class="spark" style="left:${Math.random()*100}%;background:${cols[i%4]};box-shadow:0 0 8px ${cols[i%4]};--dx:${(Math.random()*120-60)|0}px;animation-duration:${9+Math.random()*10}s;animation-delay:${-Math.random()*18}s"></span>`;
   fx.innerHTML=s})();
 function flash(kind){const f=$('flash');f.className=kind;setTimeout(()=>f.className='',380)}
 function confetti(n=60){
@@ -766,7 +920,7 @@ function guessTraits(g){
   if(G.guesses.includes(g)){SFX.unknown();shake($('inp'));say(`<span class="bad">${esc(g.name)} уже был.</span> Назови другого героя.`);$('inp').value='';return}
   G.guesses.push(g);G.log.push({h:g,ok:g===G.target});meta();
   const t=G.target.traits,gt=g.traits;
-  let row=`<div class="tc hero" title="${esc(g.name)}">${g.mini?`<img src="${g.icon||g.mini}" alt="${esc(g.name)}" style="object-fit:cover">`:esc(g.name)}</div>`;
+  let row=`<div class="tc hero" title="${esc(g.name)}">${g.mini?`<img class="big" src="${g.icon||g.mini}" alt="${esc(g.name)}"><img class="sm" src="${g.mini}" alt="">`:esc(g.name)}</div>`;
   TCOLS.forEach(([k],i)=>{
     const c=cell(k,gt[k],t[k]);
     // Год и сложность: широкая стрелка — у загаданного больше (вверх) или меньше (вниз)

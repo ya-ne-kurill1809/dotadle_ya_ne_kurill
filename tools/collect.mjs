@@ -59,6 +59,19 @@ function findDota() {
 const GAME = findDota();
 const VPK = { en: join(GAME, 'dota', 'pak01_dir.vpk'), ru: join(GAME, 'dota_russian', 'pak01_dir.vpk') };
 
+// Фирменные шрифты Доты (Reaver — заголовки, Radiance — текст) лежат в игре открытыми файлами.
+// Копируем в assets/game-fonts/ (не в git, как и звуки). Без них игра берёт Montserrat/Nunito.
+async function copyGameFonts() {
+  const src = join(GAME, 'dota', 'panorama', 'fonts'), dst = join(ROOT, 'assets', 'game-fonts');
+  await mkdir(dst, { recursive: true });
+  let n = 0;
+  for (const f of ['reaver-semibold', 'reaver-bold', 'reaver-black', 'radiance-regular', 'radiance-semibold', 'radiance-bold']) {
+    const p = join(src, f + '.otf');
+    if (existsSync(p)) { await copyFile(p, join(dst, f + '.otf')); n++; }
+  }
+  console.log(`Шрифты Доты: ${n} файлов → assets/game-fonts/`);
+}
+
 async function s2v(argv) {
   const { stdout } = await run(S2V, argv, { maxBuffer: 256 * 1024 * 1024, windowsHide: true });
   return stdout;
@@ -345,6 +358,7 @@ function pickAbilitySound(heroKey, soundSet, abName, def, events, overrides) {
 // ---------------------------------------------------------------- main
 
 async function main() {
+  await copyGameFonts();
   const gameDir = await extractScripts();
   const loc = kvParse(await readFile(join(gameDir, 'resource/localization/abilities_english.txt'), 'utf8')).lang?.Tokens ?? {};
   const aliasCfg = JSON.parse(await readFile(join(TOOLS, 'heroes.json'), 'utf8'));

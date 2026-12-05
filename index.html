@@ -591,13 +591,30 @@ function answer(){
   say(`<span class="bad">Нет, это не ${esc(g.name)}.</span> Осталось попыток: ${G.rule.tries-G.tries}.`);$('inp').value='';$('inp').focus();
 }
 
-// Варианты ответа: похожие по мнению самой игры (SimilarHeroes) + те, кто считает похожим этого героя
+// Варианты ответа в «Похожих».
+// 1) Только герои, которые есть в этом режиме (в «Репликах» не будет безмолвного Io).
+// 2) В репликах и цитатах — тот же пол: голос и окончания («сказала») сразу выдают ответ.
+//    В репликах ещё и тот же язык озвучки, если хватает героев.
+// 3) Среди подходящих — сначала похожие по мнению игры (SimilarHeroes), потом с тем же атрибутом;
+//    берём случайно из лучших, чтобы варианты у одного героя не повторялись каждый раз.
+function choiceCandidates(h){
+  const voiceLike=G.src===SOURCES.voice||G.src===SOURCES.quote;
+  const near=new Set([...h.similar,...ALL.filter(x=>x.similar.includes(h.id)).map(x=>x.id)]);
+  let cand=G.pool.filter(x=>x!==h);
+  const narrow=(test)=>{const c=cand.filter(test);if(c.length>=3)cand=c};
+  // Techies («Группа») говорят мужскими голосами и с мужскими окончаниями — считаем их мужчинами
+  const sex=x=>x.traits?.gender==='Группа'?'Мужской':x.traits?.gender;
+  if(voiceLike&&sex(h))narrow(x=>sex(x)===sex(h));
+  if(G.src===SOURCES.voice)narrow(x=>x.voice.lang===h.voice.lang);
+  const score=x=>(near.has(x.id)?3:0)+(x.traits?.attr&&x.traits.attr===h.traits?.attr?1:0)+(x.traits?.attack===h.traits?.attack?.5:0);
+  const ranked=shuffle(cand).sort((a,b)=>score(b)-score(a));
+  return shuffle(ranked.slice(0,Math.max(6,ranked.filter(x=>score(x)>=3).length))).slice(0,3);
+}
 function drawChoices(){
   const h=G.q.hero;
-  const near=new Set([...h.similar,...ALL.filter(x=>x.similar.includes(h.id)).map(x=>x.id)]);
-  const others=shuffle([...near].map(id=>byId.get(id)).filter(x=>x&&x!==h)).slice(0,3);
-  const rest=shuffle(ALL.filter(x=>x!==h&&!others.includes(x)));
-  while(others.length<3)others.push(rest.pop());
+  const others=choiceCandidates(h);
+  const rest=shuffle(G.pool.filter(x=>x!==h&&!others.includes(x)));
+  while(others.length<3&&rest.length)others.push(rest.pop());
   G.opts=shuffle([h,...others]);
   $('choices').innerHTML=G.opts.map((o,i)=>`<button class="choice" data-i="${i}">${o.icon?`<img src="${o.icon}" alt="">`:''}<span>${esc(o.name)}</span><kbd>${i+1}</kbd></button>`).join('');
   $('next').hidden=true;

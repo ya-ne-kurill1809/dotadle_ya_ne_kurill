@@ -64,8 +64,8 @@ async function s2v(argv) {
   return stdout;
 }
 
-async function listVpk(which, filter) {
-  const cache = join(CACHE, `list_${which}.txt`);
+async function listVpk(which, filter, name = which) {
+  const cache = join(CACHE, `list_${name}.txt`);
   if (!REFRESH && await exists(cache)) return (await readFile(cache, 'utf8')).split('\n').filter(Boolean);
   const out = (await s2v(['-i', VPK[which], '-l', '-f', filter])).split(/\r?\n/).map(l => l.split(' CRC:')[0].trim()).filter(Boolean);
   await mkdir(CACHE, { recursive: true });
@@ -387,7 +387,11 @@ async function main() {
     };
   };
 
-  const [listEn, listRu] = await Promise.all([listVpk('en', 'sounds/vo/'), listVpk('ru', 'sounds/vo/')]);
+  const [listEn, listRu, listIcons] = await Promise.all([
+    listVpk('en', 'sounds/vo/'), listVpk('ru', 'sounds/vo/'),
+    listVpk('en', 'panorama/images/spellicons/', 'spellicons'),
+  ]);
+  const spellIcons = new Set(listIcons);
   // Индекс озвучки: язык -> папка -> имя файла -> путь в vpk
   const voIdx = { en: new Map(), ru: new Map() };
   for (const [lang, list] of [['en', listEn], ['ru', listRu]]) {
@@ -473,6 +477,34 @@ async function main() {
   };
   const out = [];
 
+  // Описание способности для режима «Угадай способность»: иконка, тип цели, урон, эффекты.
+  // Эффекты — по ключевым словам английского описания из локализации игры.
+  const EFFECTS = [
+    ['Оглушение', /\bstun/], ['Замедление', /\bslow/], ['Безмолвие', /\bsilenc/], ['Обездвиживание', /\broot|\bensnare|\bentangle/],
+    ['Обезоруживание', /\bdisarm/], ['Превращение', /\bhex\b|\btransform/], ['Страх', /\bfear|\bterrif/], ['Провокация', /\btaunt/],
+    ['Сон', /\bsleep|\bnightmare/], ['Невидимость', /\binvisib/], ['Иллюзии', /\billusion/], ['Призыв', /\bsummon|\bspawn|\bcreates? (an? )?(unit|ward|creature|spirit)/],
+    ['Перемещение', /\bteleport|\bblink|\bleap|\bjump|\bdash|\bcharge|\brush/], ['Лечение', /\bheal|\brestor|\bregenerat/],
+    ['Щит', /\bshield|\bbarrier|\babsorb|\bblock/], ['Урон со временем', /\bper second|\bover time|\bburn|\bpoison|\bdamage over/],
+    ['Притягивание / отталкивание', /\bknock|\bpush|\bpull|\bdrag/], ['Усиление', /\battack speed|\bbonus damage|\bmovement speed bonus|\bincreas/],
+    ['Броня', /\barmor/], ['Мана', /\bmana\b/], ['Вампиризм', /\blifesteal|\blife steal|\bdrain/],
+  ];
+  const DMG = { DAMAGE_TYPE_MAGICAL: 'Магический', DAMAGE_TYPE_PHYSICAL: 'Физический', DAMAGE_TYPE_PURE: 'Чистый' };
+  function skillInfo(key, d) {
+    const beh = d.AbilityBehavior ?? '';
+    const target = /PASSIVE/.test(beh) ? 'Пассивная' : /UNIT_TARGET/.test(beh) ? 'На цель' : /POINT/.test(beh) ? 'В точку' : /TOGGLE/.test(beh) ? 'Переключаемая' : 'Без цели';
+    const desc = String(loc[`DOTA_Tooltip_ability_${key}_Description`] ?? '').toLowerCase().replace(/<[^>]+>/g, ' ');
+    const iconName = d.AbilityTextureName || key;
+    const iconPath = [`panorama/images/spellicons/${iconName}_png.vtex_c`, `panorama/images/spellicons/${key}_png.vtex_c`].find(p => spellIcons.has(p)) ?? null;
+    return {
+      target,
+      channel: /CHANNELLED/.test(beh),
+      aoe: /AOE/.test(beh),
+      dmg: DMG[(d.AbilityUnitDamageType ?? '').trim()] ?? null,
+      tags: EFFECTS.filter(([, re]) => re.test(desc)).map(([t]) => t),
+      iconSrc: iconPath,
+    };
+  }
+
   // Звуки способностей подбираем сразу для ВСЕХ героев: Valve переиспользует звуки
   // (Torrent Кунки = Gorgon's Grasp Медузы), и вопрос с таким звуком нечестный.
   const abilitiesOf = new Map();
@@ -489,7 +521,7 @@ async function main() {
       if (!ev) { if (!/PASSIVE/.test(d.AbilityBehavior ?? '')) missingSound.push([h.id, `${h.name}: у «${loc['DOTA_Tooltip_ability_' + ab] || ab}» не нашёл звук`]); continue; }
       const src = events[ev].files[0] + '_c';
       if (list.some(a => a.src === src)) continue; // Shadowraze ×3, Arc Lightning = Lightning Hands и т. п.
-      list.push({ key: ab, name: loc['DOTA_Tooltip_ability_' + ab] || ab, ult: d.AbilityType === 'ABILITY_TYPE_ULTIMATE', event: ev, src });
+      list.push({ key: ab, name: loc['DOTA_Tooltip_ability_' + ab] || ab, ult: d.AbilityType === 'ABILITY_TYPE_ULTIMATE', event: ev, src, ...skillInfo(ab, d) });
     }
     abilitiesOf.set(h.id, list);
   }
@@ -529,7 +561,11 @@ async function main() {
     const ruStems = h.name.split(/[\s\-']+/).filter(w => w.length >= 4).map(w => translit(w)).map(w => w.length > 5 ? w.slice(0, -1) : w);
     const leaks = [h.name, ...h.name.split(' '), h.id, ...aliases, ...ruStems].map(norm).filter(s => s.length >= 3);
 
-    const abilities = abilitiesOf.get(h.id).map(({ src, ...a }) => ({ ...a, file: need('en', src, `${dir}/abilities/${a.key}`) }));
+    const abilities = abilitiesOf.get(h.id).map(({ src, iconSrc, ...a }) => ({
+      ...a,
+      file: need('en', src, `${dir}/abilities/${a.key}`),
+      icon: iconSrc ? need('en', iconSrc, `${dir}/skills/${a.key}`) : null,
+    }));
 
     // Реплики
     const wiki = wikiOf.get(h.id);
@@ -608,14 +644,14 @@ async function main() {
   const fix = a => ext.get(a) ?? null;
   for (const h of out) {
     for (const k of ['icon', 'mini', 'portrait']) h[k] = fix(h[k]);
-    h.abilities = h.abilities.map(a => ({ ...a, file: fix(a.file) })).filter(a => a.file);
+    h.abilities = h.abilities.map(a => ({ ...a, file: fix(a.file), icon: a.icon ? fix(a.icon) : null })).filter(a => a.file);
     for (const k of ['ru', 'en']) h.voice[k] = h.voice[k].map(l => ({ ...l, file: fix(l.file) })).filter(l => l.file);
     if (!h.icon) report.warn.push(`${h.name}: нет иконки`);
     if (!h.abilities.length) report.warn.push(`${h.name}: нет ни одного звука способности`);
   }
 
   // Удаляем из папок собранных героев файлы, на которые больше нет ссылок (после смены выбора реплик)
-  const used = new Set(out.flatMap(h => [h.icon, h.mini, h.portrait, ...h.abilities.map(a => a.file), ...h.voice.ru.map(l => l.file), ...h.voice.en.map(l => l.file)]).filter(Boolean).map(p => join(ROOT, p)));
+  const used = new Set(out.flatMap(h => [h.icon, h.mini, h.portrait, ...h.abilities.map(a => a.file), ...h.abilities.map(a => a.icon), ...h.voice.ru.map(l => l.file), ...h.voice.en.map(l => l.file)]).filter(Boolean).map(p => join(ROOT, p)));
   let removed = 0;
   for (const h of out) {
     const walk = async d => {

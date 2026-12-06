@@ -18,8 +18,6 @@ import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
-import { autoSounds } from './ow-sounds.mjs';
-import { fillMissing } from './ow-sfx.mjs';
 
 const run = promisify(execFile);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -265,38 +263,6 @@ async function main() {
     // Похожие — тот же подкласс, потом та же роль
     h.similar = heroes.filter(x => x !== h && x.traits.subrole === h.traits.subrole).map(x => x.id);
   }
-
-  // Звуки выстрела/удара и способностей: распаковывает tools/ow-sfx.mjs (tools/cache/ow/sfx/<герой>/<группа>/),
-  // какой звук чей — определяет tools/ow-sounds.mjs по игровым скриптам способностей.
-  let auto = {};
-  if (exists(join(CACHE, 'sfx'))) { auto = await autoSounds(); await fillMissing(auto); }
-  else console.warn('! нет tools/cache/ow/sfx — режимы «По выстрелу» и «Способность по звуку» будут пустыми (node tools/ow-sfx.mjs)');
-  let nSfx = 0;
-  for (const h of heroes) {
-    const A = auto[h.id] ?? { abilities: {} };
-    const L = { weapon: A.weapon };
-    for (const a of h.abilities) L[a.key] = A.abilities[a.en];
-    // sel = {group, files}: только отобранные файлы группы (без общих «стуков» и эха)
-    const copyGroup = async (key, sel) => {
-      if (!sel?.files?.length) return null;
-      const src = join(CACHE, 'sfx', h.id, sel.group);
-      if (!exists(src)) return null;
-      await mkdir(join(OUT, h.id, 'sfx'), { recursive: true });
-      const out = [];
-      for (const [i, f] of sel.files.filter(f => exists(join(src, f))).sort().entries()) {
-        await copyFile(join(src, f), join(OUT, h.id, 'sfx', `${key}_${i}.ogg`));
-        out.push(`assets/ow/${h.id}/sfx/${key}_${i}.ogg`); nSfx++;
-      }
-      return out.length ? out : null;
-    };
-    const wf = await copyGroup('weapon', L.weapon);
-    if (wf) h.weapon = { name: h.abilities.find(a => a.kind === 'Оружие')?.name ?? 'Основная атака', files: wf };
-    for (const a of h.abilities) {
-      const af = await copyGroup(a.key, L[a.key]);
-      if (af) { a.files = af; a.file = af[0]; }
-    }
-  }
-  console.log(`Звуки: выстрел у ${heroes.filter(h => h.weapon).length} героев, способностей со звуком ${heroes.reduce((n, h) => n + h.abilities.filter(a => a.files).length, 0)}, файлов ${nSfx}`);
 
   // Музыка главного меню (если распакована: DataTool extract-music)
   const music = await copyMenuMusic();

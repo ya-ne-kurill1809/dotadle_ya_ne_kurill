@@ -745,16 +745,11 @@ const itemInfo=i=>[i.ru&&i.ru!==i.name?i.ru:'',i.cost?i.cost+' золота':'',
 const skillInfo=a=>[a.target+(a.channel?', канал':''),a.dmg?a.dmg+' урон':'',...a.tags.slice(0,3)].filter(Boolean).join(' · ');
 // Порядок = порядок в меню: сначала угадываем героя, потом саму способность и предмет
 const ultName=h=>h.abilities.find(a=>a.ult)?.name;
-// Overwatch: звуки выстрела/удара и способностей привязаны по игровым скриптам (tools/ow-sounds.mjs) — в режимах только герои, у кого звук нашёлся
 const SOURCES=OW?{
   voice:{label:'По реплике',desc:'Голос героя: русский, английский или оба',title:'по реплике',ico:'🗣️',color:'#3ddcb4',
     items:h=>voiceItems(h,cfg.vlang)},
   ult:{label:'По ульте',desc:'Фраза, с которой герой включает ульту',title:'по ульте',ico:'💥',color:'#c77dff',
     items:h=>voiceItems(h,cfg.vlang,'ultLines',ultName(h)?`<br><small>Ульта: ${esc(ultName(h))}</small>`:'')},
-  shot:{label:'По выстрелу',desc:'Звук основной атаки: выстрел, а без оружия — удар',title:'по выстрелу',ico:'🔫',color:'#ff8c42',
-    items:h=>(h.weapon?.files??[]).map(f=>({audio:f,info:esc(h.weapon.name)}))},
-  skill:{label:'Способность по звуку',desc:'Звук → назови саму способность',title:'по звуку',head:'Угадай способность',ico:'🎯',color:'#ffcf4a',answer:'skill',
-    items:s=>(s.ab.files??[s.ab.file]).map(f=>({audio:f,info:`${esc(s.hero.name)}${s.ab.ult?' · ульта':''}<br><small>${esc([s.ab.en,s.ab.kind].filter(Boolean).join(' · '))}</small>`}))},
 }:{
   ability:{label:'По способности',desc:'Звук любой способности героя',title:'по способности',ico:'✨',color:'#ff8c42',
     items:h=>h.abilities.map(a=>({audio:a.file,info:esc(a.name)+(a.ult?' · ульт':'')}))},
@@ -852,9 +847,7 @@ $('langSeg').addEventListener('click',e=>{const b=e.target.closest('[data-l]'),L
 // ---------- Партия
 function start(){
   const pool=poolFor(cfg.src);
-  if(!pool.length){$('info').innerHTML=OW&&['shot','skill'].includes(cfg.src)
-    ?'<span class="bad">Звуков пока нет.</span> Распаковка: <b>node tools/ow-sfx.mjs</b>, затем <b>npm run collect-ow</b>.'
-    :'<span class="bad">Нет данных. Запусти <b>npm run collect</b> в папке игры.</span>';return}
+  if(!pool.length){$('info').innerHTML='<span class="bad">Нет данных. Запусти <b>npm run collect</b> в папке игры.</span>';return}
   SFX.start();
   if(cfg.src==='traits'){startTraits(pool);return}
   const sk=srcKey(cfg.src);

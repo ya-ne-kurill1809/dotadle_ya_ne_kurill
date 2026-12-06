@@ -6,13 +6,15 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = +(process.argv[2] || 5173);
+// HOST=0.0.0.0 — открыть игру для телефона в той же сети
+const HOST = process.env.HOST || '127.0.0.1';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json',
-  '.png': 'image/png', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 
 createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const file = normalize(join(ROOT, path === '/' ? 'index.html' : path));
-  if (!file.startsWith(ROOT) || file.includes(join(ROOT, 'tools'))) { res.writeHead(403).end(); return; }
+  if (!file.startsWith(ROOT) || file.includes(join(ROOT, 'tools')) || /[\\/]\./.test(file.slice(ROOT.length))) { res.writeHead(403).end(); return; }
   try {
     const body = await readFile(file);
     const type = TYPES[extname(file).toLowerCase()] || 'application/octet-stream';
@@ -27,4 +29,4 @@ createServer(async (req, res) => {
     }
     res.writeHead(200, { 'Content-Type': type, 'Content-Length': body.length, 'Accept-Ranges': 'bytes' }).end(body);
   } catch { res.writeHead(404).end('not found'); }
-}).listen(PORT, '127.0.0.1', () => console.log(`Игра: http://localhost:${PORT}`));
+}).listen(PORT, HOST, () => console.log(`Игра: http://${HOST === '127.0.0.1' ? 'localhost' : HOST}:${PORT}`));

@@ -454,6 +454,107 @@ body.ow .tc.hero img.big{aspect-ratio:1;width:48px;margin:0 auto}
 body.ow .hhead img{object-fit:contain;background:linear-gradient(180deg,#2a323a,#171b20)}
 body.ow .plist .abico{width:28px;height:28px;object-fit:contain;flex:none;background:#12161a;padding:3px}
 @media (max-width:560px){body.ow .tgrid{grid-template-columns:36px repeat(var(--tn,6),minmax(0,1fr))}}
+/* ===== Стартовый экран: выбор игры ===== */
+#pick{position:fixed;inset:0;z-index:40;display:grid;grid-template-columns:1fr 1fr;background:#0a0d12;animation:in .3s ease}
+.pg{position:relative;overflow:hidden;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;color:#fff;padding:24px;
+  transition:filter .25s;filter:saturate(.7) brightness(.8)}
+.pg::before{content:'';position:absolute;inset:0;transition:transform .5s ease,opacity .25s;opacity:.85}
+.pg.dota::before{background:radial-gradient(circle at 50% 45%,rgba(190,50,35,.45),transparent 60%),linear-gradient(180deg,#3a4550,#181d22 70%,#13171c)}
+.pg.ow::before{background:radial-gradient(circle at 50% 45%,rgba(249,158,26,.4),transparent 60%),linear-gradient(180deg,#2a3c5e,#15213a 70%,#0b1222)}
+.pg img{position:relative;width:min(34vw,220px);height:min(34vw,220px);object-fit:contain;filter:drop-shadow(0 10px 30px rgba(0,0,0,.6));transition:transform .35s cubic-bezier(.2,.8,.3,1.3)}
+.pg b{position:relative;font:700 clamp(20px,3.4vw,34px) Reaver,Montserrat,serif;letter-spacing:4px;text-transform:uppercase;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.pg.ow b{font-family:Bahnschrift,Montserrat,sans-serif;font-stretch:semi-condensed;font-style:italic;font-weight:700;letter-spacing:2px}
+.pg:hover,.pg:focus-visible{filter:none;outline:none}
+.pg:hover::before,.pg:focus-visible::before{transform:scale(1.08);opacity:1}
+.pg:hover img,.pg:focus-visible img{transform:scale(1.08)}
+.pg:disabled{cursor:default;filter:grayscale(1) brightness(.5)}
+.pg+.pg{border-left:1px solid rgba(255,255,255,.08)}
+.ptitle{position:absolute;left:0;right:0;top:clamp(18px,6vh,60px);z-index:2;text-align:center;pointer-events:none;color:#fff;font:700 clamp(13px,1.6vw,16px) Montserrat,sans-serif;letter-spacing:6px;text-transform:uppercase;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.ptitle small{display:block;margin-top:8px;color:#aab4bf;font:600 12px Nunito,sans-serif;letter-spacing:3px}
+@media (max-width:640px){#pick{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.pg+.pg{border-left:0;border-top:1px solid rgba(255,255,255,.08)}.pg img{width:min(34vh,150px);height:min(34vh,150px)}}
+@media (hover:none){.pg{filter:none}}
+/* Кнопка «сменить игру» в меню */
+.gbtn.cur{opacity:1;color:#fff;cursor:pointer;border-bottom-color:transparent}
+.gbtn.cur img{filter:none}
+.gbtn.cur:hover{border-bottom-color:var(--red)}
+.gbtn.cur i{width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg) translate(-2px,-2px);margin-left:2px;flex:none}
+
+/* ===== Тема Overwatch: по мотивам главного меню игры — тёмно-синие панели, белый курсив, оранжевый акцент,
+   скошенные кнопки, герой справа ===== */
+body.ow{
+  --head:Bahnschrift,Montserrat,'Segoe UI',sans-serif;--text:'Segoe UI',Nunito,system-ui,sans-serif;
+  --bg:#0b1222;--ink:#fff;--mute:#8fa1b9;--soft:#c7d3e2;
+  --glass:rgba(12,22,40,.72);--glass2:rgba(255,255,255,.07);--line:rgba(160,190,230,.16);--line2:rgba(200,220,245,.32);
+  --gold:#f99e1a;--gold2:#e8820c;--red:#f99e1a;--radiant:#3fb68b;--dire:#e0524a;
+  --cg:#2f8f6b;--cy:#b9862a;--cr:#a5433d;
+  background:
+    linear-gradient(112deg,transparent 0 58%,rgba(255,255,255,.035) 58% 64%,transparent 64%),
+    radial-gradient(ellipse 70% 55% at 78% 12%,rgba(92,150,230,.32),transparent 70%),
+    radial-gradient(ellipse 50% 40% at 10% 100%,rgba(249,158,26,.10),transparent 70%),
+    linear-gradient(180deg,#22345a 0%,#162443 42%,#0d1730 75%,#0a1224 100%);
+  background-attachment:fixed}
+html:has(body.ow){background:#0a1224}
+body.ow #fog::before,body.ow #fog::after{background:
+    radial-gradient(ellipse 30% 14% at 22% 82%,rgba(150,190,240,.14),transparent 70%),
+    radial-gradient(ellipse 34% 12% at 64% 92%,rgba(150,190,240,.12),transparent 70%)}
+body.ow #fx{opacity:.18}
+/* Шрифт заголовков — узкий курсив, как в интерфейсе игры */
+body.ow h1,body.ow .group h2,body.ow .card b,body.ow button.b,body.ow .iconbtn,body.ow .gbtn,body.ow .choice,body.ow .reveal .nm,body.ow .score,body.ow .rank,
+body.ow .hptitle,body.ow .hsec h3,body.ow .htile span,body.ow .hhead h2,body.ow .mxtitle,body.ow .hcard h4,body.ow .newrec,body.ow .seg button,body.ow .chips button,body.ow .th{
+  font-family:var(--head);font-stretch:semi-condensed;font-style:italic}
+body.ow h1{font-weight:700;letter-spacing:1px;font-size:clamp(34px,7.5vw,60px);text-shadow:0 3px 18px rgba(0,0,0,.5)}
+body.ow h1 span{font:italic 700 .36em var(--head);font-stretch:semi-condensed;letter-spacing:3px;color:var(--gold);-webkit-text-fill-color:var(--gold)}
+body.ow h1 span::after{background:var(--gold);width:72px;transform:skewX(-20deg)}
+body.ow .meta{font-family:var(--text);color:var(--mute)}
+body.ow .group h2{font-size:17px;letter-spacing:1.5px}
+body.ow .group h2::before{content:'';width:5px;height:16px;background:var(--gold);transform:skewX(-20deg);margin-right:-4px}
+body.ow .group h2::after{background:linear-gradient(90deg,var(--line2),transparent)}
+/* Карточки — полупрозрачные синие панели со срезанным углом; выбранная — оранжевая рамка и полоса */
+body.ow .card{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(6px);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)}
+body.ow .card b{font-size:19px;font-weight:700;letter-spacing:.8px;color:#fff}
+body.ow .srcs .card b{font-size:18px}
+body.ow .card small{color:var(--mute)}
+body.ow .card .ico{filter:none;opacity:.8}
+body.ow .card:hover{background:rgba(30,50,85,.8);border-color:var(--line2)}
+body.ow .card.sel{background:linear-gradient(180deg,rgba(249,158,26,.16),rgba(12,22,40,.78));border-color:var(--gold);box-shadow:inset 4px 0 0 var(--gold)}
+body.ow .card.sel b{color:var(--gold)}
+body.ow .card .rec{color:var(--soft)}
+/* Переключатели — скошенные плашки, выбранная оранжевая */
+body.ow .seg button.on,body.ow .chips button.on{color:#141b28}
+body.ow .seg button.on::before,body.ow .chips button.on::before{background:var(--gold)}
+body.ow .seg button::before,body.ow .chips button::before{transform:skewX(-18deg)}
+/* Кнопки — большая оранжевая «ИГРАТЬ», как в игре; второстепенные — светлый контур */
+body.ow button.b{font-size:21px;font-weight:700;letter-spacing:1.5px;position:relative;isolation:isolate;background:none;border:0!important;box-shadow:none}
+body.ow button.b::before{content:'';position:absolute;inset:0;z-index:-1;transform:skewX(-12deg);transition:filter .15s,background .15s}
+body.ow .go{color:#16120a;text-shadow:none}
+body.ow .go::before{background:linear-gradient(180deg,#ffb53d,#f2900f);box-shadow:0 6px 24px rgba(249,158,26,.35)}
+body.ow .go:hover{filter:none}body.ow .go:hover::before{filter:brightness(1.1)}
+body.ow .skip{color:#fff}
+body.ow .skip::before{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px var(--line2)}
+body.ow .skip:hover{background:none}body.ow .skip:hover::before{background:rgba(255,255,255,.16)}
+body.ow .iconbtn{font-weight:700;font-size:15px;letter-spacing:1.5px}
+body.ow .gbtn{font-weight:700;font-size:16px;letter-spacing:1.5px}
+/* Раунд */
+body.ow .play{background:radial-gradient(circle at 50% 35%,#24385c,#0c1628 72%)}
+body.ow .play::before{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(249,158,26,.5))}
+body.ow .play.on::before{background:conic-gradient(var(--gold),#fff,var(--gold) 40%,rgba(255,255,255,.1) 60%,var(--gold))}
+body.ow .quote{border-left-color:var(--gold);background:var(--glass)}
+body.ow input{background:rgba(8,16,30,.6)}
+body.ow input:focus{border-color:var(--gold)}
+body.ow .sug{background:#13203a}
+body.ow .choice{font-size:16px;font-weight:700}
+body.ow .score{font-weight:700;color:var(--gold);-webkit-text-fill-color:var(--gold)}
+body.ow #mixer,body.ow .hcard{background:linear-gradient(180deg,#1d2e4f,#0e182d)}
+body.ow #hpanel{background:rgba(11,18,36,.97)}
+/* Меню на широком экране: колонка слева, герой в полный рост справа */
+@media (min-width:980px){
+  body.ow.in-menu .wrap{max-width:1160px;text-align:left;padding-right:min(36vw,440px);padding-left:clamp(24px,5vw,70px)}
+  body.ow.in-menu h1 span::after{margin-left:0}
+  body.ow.in-menu .row{max-width:340px}
+  body.ow.in-menu #bgh i{left:auto;right:max(2vw,calc(50vw - 580px));top:auto;bottom:0;transform:none;width:min(36vw,470px);height:min(92vh,640px);
+    background:right bottom/contain no-repeat;opacity:.95;filter:drop-shadow(0 0 40px rgba(92,150,230,.35));-webkit-mask:linear-gradient(180deg,#000 75%,transparent);mask:linear-gradient(180deg,#000 75%,transparent)}
+  body.ow.in-menu #bgh::after{background:linear-gradient(180deg,transparent 70%,rgba(10,18,36,.8))}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#fx{display:none}}
 </style>
 </head>
@@ -462,9 +563,8 @@ body.ow .plist .abico{width:28px;height:28px;object-fit:contain;flex:none;backgr
 <div class="wrap">
   <div class="top">
     <button class="iconbtn" id="back" hidden>← Меню</button>
-    <div class="games" id="games" role="group" aria-label="Игра">
-      <button class="gbtn" data-game="dota" title="Dota 2"><img src="assets/games/dota.png" alt="" onerror="this.remove()"><span>Dota 2</span></button>
-      <button class="gbtn" data-game="ow" title="Overwatch"><img src="assets/games/ow.png" alt="" onerror="this.remove()"><span>Overwatch</span></button>
+    <div class="games" id="games">
+      <button class="gbtn cur" id="gameBtn" title="Сменить игру"><img id="gameImg" alt="" onerror="this.remove()"><span id="gameName"></span><i></i></button>
     </div><span class="spacer"></span>
     <span style="display:flex;gap:8px"><button class="iconbtn" id="openHeroesTop" title="Список героев">📖 Герои</button>
     <button class="iconbtn" id="mute" title="Громкость" aria-expanded="false" aria-controls="mixer">🔊</button></span>
@@ -552,6 +652,12 @@ body.ow .plist .abico{width:28px;height:28px;object-fit:contain;flex:none;backgr
   </div>
 </div>
 <div id="hdlg" hidden></div>
+<!-- Стартовый экран: выбор игры -->
+<div id="pick" hidden role="dialog" aria-label="Выбор игры">
+  <div class="ptitle">Угадай героя<small>выбери игру</small></div>
+  <button class="pg dota" data-game="dota"><img src="assets/games/dota.png" alt="" onerror="this.remove()"><b>Dota 2</b></button>
+  <button class="pg ow" data-game="ow"><img src="assets/games/ow.png" alt="" onerror="this.remove()"><b>Overwatch</b></button>
+</div>
 <script src="data/data.js"></script>
 <script src="data/ow.js"></script>
 <script>
@@ -785,14 +891,19 @@ const PH=OW?{hero:'Имя героя: трейсер, рейн, ангел...',s
 $('hsearch').placeholder=PH.search;
 $('foot').innerHTML=OW?'Озвучка, субтитры, иконки и названия: файлы Overwatch. Даты выхода героев: <a href="https://overwatch.fandom.com/" target="_blank" rel="noopener">Overwatch Wiki</a>. Overwatch © Blizzard Entertainment. Фанатский проект.'
   :$('foot').innerHTML;
-// Переключатель игры: выбранная подсвечена; Overwatch без собранных данных — неактивен
-for(const b of document.querySelectorAll('.gbtn')){
-  const g=b.dataset.game;b.classList.toggle('on',g===GAME);b.setAttribute('aria-pressed',g===GAME);
-  if(g==='ow'&&!HAS_OW){b.disabled=true;b.title='Overwatch: данные не собраны (npm run collect-ow)'}
-}
-$('games').addEventListener('click',e=>{
-  const b=e.target.closest('[data-game]');if(!b||b.disabled||b.dataset.game===GAME)return;
-  SFX.select();store.set('game',b.dataset.game);document.body.style.transition='opacity .2s';document.body.style.opacity='0';setTimeout(()=>location.reload(),180);
+// Выбор игры: при каждом запуске приложения — стартовый экран с двумя иконками (Dota 2 / Overwatch).
+// Выбор помнится до закрытия приложения (sessionStorage); из меню экран открывает кнопка с текущей игрой.
+const session={get(){try{return sessionStorage.getItem('quiz.picked')}catch{return '1'}},set(){try{sessionStorage.setItem('quiz.picked','1')}catch{}}};
+$('gameImg').src=`assets/games/${GAME}.png`;$('gameName').textContent=OW?'Overwatch':'Dota 2';
+for(const b of document.querySelectorAll('.pg'))if(b.dataset.game==='ow'&&!HAS_OW){b.disabled=true;b.title='Overwatch: данные не собраны (npm run collect-ow)'}
+function openPick(){$('pick').hidden=false;setMusic(false);document.querySelector(`.pg[data-game="${GAME}"]`)?.focus({preventScroll:true})}
+function closePick(){$('pick').hidden=true;setMusic(!$('game').classList.contains('on'))}
+$('gameBtn').addEventListener('click',()=>{SFX.select();openPick()});
+$('pick').addEventListener('click',e=>{
+  const b=e.target.closest('[data-game]');if(!b||b.disabled)return;
+  SFX.select();session.set();
+  if(b.dataset.game===GAME){closePick();return}
+  store.set('game',b.dataset.game);document.body.style.transition='opacity .2s';document.body.style.opacity='0';setTimeout(()=>location.reload(),180);
 });
 
 // ---------- Плеер
@@ -1236,7 +1347,8 @@ $('hdlg').addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
-  if(!$('hdlg').hidden){e.preventDefault();closeCard()}
+  if(!$('pick').hidden){if(session.get())closePick()}
+  else if(!$('hdlg').hidden){e.preventDefault();closeCard()}
   else if(!$('hpanel').hidden){e.preventDefault();closeHeroes()}
 });
 
@@ -1261,7 +1373,8 @@ document.addEventListener('keydown',e=>{
 const CapApp=window.Capacitor?.isNativePlatform?.()?(window.capacitorApp?.App??window.Capacitor?.Plugins?.App):null;
 if(CapApp){
   CapApp.addListener('backButton',()=>{
-    if(!$('hdlg').hidden)closeCard();
+    if(!$('pick').hidden){if(session.get())closePick();else CapApp.exitApp()}
+    else if(!$('hdlg').hidden)closeCard();
     else if(!$('hpanel').hidden)closeHeroes();
     else if(!$('menu').classList.contains('on')){audio.pause();G=null;drawMenu()}
     else CapApp.exitApp();
@@ -1270,7 +1383,8 @@ if(CapApp){
   CapApp.addListener('pause',()=>audio.pause());
 }
 
-applyVolume();drawMenu();}
+applyVolume();drawMenu();
+if(HAS_OW&&!session.get())openPick();}
 </script>
 </body>
 </html>
